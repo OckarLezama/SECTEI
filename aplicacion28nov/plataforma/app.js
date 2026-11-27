@@ -644,60 +644,75 @@ function lamina(cls, ceja, titulo, texto, cuerpo, n) {
     <div class="l-pie"><span>Parcialidades SABER-SECTEI · 28 de noviembre de 2026 · Resultados preliminares</span><span>${n}</span></div></div>`;
 }
 function lBarras(xs, marca) { return `<div class="l-barras">${xs.map(x => `<div class="l-br"><span>${x.l}<small>${x.s || ''}</small></span><div class="p"><i style="width:${x.v || 0}%;background:${x.c || colorPct(x.v)}"></i>${marca ? '<em></em>' : ''}</div><b>${fp(x.v, 0)}</b></div>`).join('')}</div>`; }
+function lDivisoria(parte, titulo, sub, n) {
+  return `<div class="lam l-port l-div"><div class="l-in"><div class="l-ceja">${parte}</div><h2 class="l-t">${titulo}</h2><p class="l-txt">${sub}</p></div>
+    <div class="l-pie"><span>Parcialidades SABER-SECTEI · 28 de noviembre de 2026 · Resultados preliminares</span><span>${n}</span></div></div>`;
+}
+function lFilas(xs) { return xs.map(x => `<div class="l-fila"><span>${x.l}<small>${x.s || ''}</small></span><div class="mini"><i style="width:${x.v || 0}%;background:${x.c || colorPct(x.v)}"></i></div><b>${fp(x.v, 0)}</b></div>`).join(''); }
 function construirLaminas() {
   const R = S.R, T = R.T, P = personas(), cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k)));
   const porB = agruparPor(R.recs, r => r.b);
-  const bl = BLOQUES.map(b => ({ b, a: agregar(porB.get(b.k) || []) })).filter(x => x.a.pres > 0).sort((x, y) => y.a.acrP - x.a.acrP);
+  const bl = BLOQUES.map(b => ({ b, a: agregar(porB.get(b.k) || []) })).filter(x => x.a.pres > 0);
   const L = []; let n = 0; const sig = () => ++n;
   const hoy = `Con información de ${cs.length} de 6 cortes · actualizado a las ${hora(S.actualizado || new Date())} h`;
   L.push(lamina('l-port', 'SECTEI · Ciudad de México', 'Parcialidades SABER-SECTEI 2026: resultados de la jornada', `Aplicación del sábado 28 de noviembre. ${hoy}.`, '', sig()));
-  if (!T.pres) { L.push(lamina('', 'Estado', 'Todavía no hay resultados para analizar', 'La presentación se completa sola conforme se suben los archivos de cada corte.', '', sig())); return L; }
-  // panorama
-  const txtPan = `Se presentaron <b>${fmt(T.pres)}</b> de ${fmt(T.venc)} evaluaciones esperadas en los cortes recibidos, una asistencia de <b>${fp(T.asis)}</b>. De las evaluaciones presentadas, <b>${fp(T.acrP)}</b> alcanzan el 60% de aciertos.${P.resueltas ? ` De las ${fmt(P.resueltas)} personas con todos sus bloques ya calificados, <b>${fmt(P.todos)}</b> (${fp(pc(P.todos, P.resueltas))}) acreditarían todo lo que presentaban.` : ''}`;
-  L.push(lamina('', 'Panorama', T.acrP >= 50 ? 'La mayoría de las evaluaciones presentadas alcanzaría el puntaje aprobatorio' : 'Menos de la mitad de las evaluaciones presentadas alcanzaría el puntaje aprobatorio', txtPan,
-    `<div class="l-kpis">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones`, colorPct(T.asis), T.asis], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones con 6.0 o más`, colorPct(T.acrP), T.acrP], ['Promedio', f1(T.prom), 'calificación de 0 a 10', C.arena, (T.prom || 0) * 10], ['Aspirantes', fmt(P.alguno), `presentaron de ${fmt(P.total)} convocados`, C.verde, pc(P.alguno, P.total)]].map(k => `<div class="l-kpi" style="--c:${k[3]}"><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div><div class="bar"><i style="width:${Math.min(100, k[4] || 0)}%"></i></div></div>`).join('')}</div>`, sig()));
-  // por bloque
-  if (bl.length) {
-    const mej = bl[0], peor = bl[bl.length - 1];
-    const txt = bl.length > 1 ? `<b>${mej.b.n}</b> muestra la mayor acreditación (${fp(mej.a.acrP)}) y <b>${peor.b.n}</b> la menor (${fp(peor.a.acrP)}): una diferencia de ${(mej.a.acrP - peor.a.acrP).toFixed(0)} puntos entre bloques.` : `${mej.b.n}: ${fp(mej.a.acrP)} de acreditación.`;
-    L.push(lamina('', 'Resultados por bloque', bl.length > 1 && mej.a.acrP - peor.a.acrP >= 20 ? 'El resultado cambia mucho según el bloque' : 'Resultados por bloque', txt,
-      lBarras(bl.map(x => ({ l: x.b.n, s: `${fmt(x.a.pres)} presentadas · promedio ${f1(x.a.prom)}`, v: x.a.acrP }))), sig()));
+  if (!T.pres) { L.push(lamina('', 'Estado', 'Todavía no hay resultados', 'La presentación se completa sola conforme se suben los archivos de cada corte.', '', sig())); return L; }
+
+  /* ---------------- PARTE 1 · RESULTADOS ---------------- */
+  L.push(lDivisoria('Parte 1', 'Resultados', 'Las cifras de la jornada, tal como se registraron en los cortes recibidos.', sig()));
+  L.push(lamina('', 'Resultados · cifras generales', 'Cifras generales de la jornada', `${hoy}. Una evaluación es un bloque asignado a una persona; cada aspirante presenta de 1 a 4.`,
+    `<div class="l-kpis">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones esperadas`, colorPct(T.asis), T.asis], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones con 6.0 o más`, colorPct(T.acrP), T.acrP], ['Promedio', f1(T.prom), 'calificación de 0 a 10', C.arena, (T.prom || 0) * 10], ['Aspirantes', fmt(P.alguno), `presentaron de ${fmt(P.total)} convocados`, C.verde, pc(P.alguno, P.total)]].map(k => `<div class="l-kpi" style="--c:${k[3]}"><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div><div class="bar"><i style="width:${Math.min(100, k[4] || 0)}%"></i></div></div>`).join('')}</div>`, sig()));
+  const ac = CORTES.map(c => ({ c, a: agregar(R.recs.filter(r => r.p.corte === c.id)) }));
+  L.push(lamina('', 'Resultados · asistencia', 'Asistencia por corte', 'Porcentaje de evaluaciones presentadas respecto de las esperadas en cada corte. Los cortes pendientes aún no tienen información.',
+    `<div class="l-barras">${ac.map(x => `<div class="l-br"><span>${x.c.hora} h · ${x.c.n}<small>${x.a.venc ? `${fmt(x.a.pres)} de ${fmt(x.a.venc)} evaluaciones` : `Pendiente · se esperan ${fmt(x.a.asig)}`}</small></span><div class="p"><i style="width:${x.a.asis || 0}%;background:${C.verde}"></i></div><b>${x.a.venc ? fp(x.a.asis, 0) : '—'}</b></div>`).join('')}</div>`, sig()));
+  L.push(lamina('', 'Resultados · bloques', 'Acreditación por bloque', 'Porcentaje de evaluaciones presentadas que alcanzan al menos el 60% de aciertos del bloque.',
+    lBarras(bl.map(x => ({ l: x.b.n, s: `${fmt(x.a.pres)} presentadas · promedio ${f1(x.a.prom)}`, v: x.a.acrP }))), sig()));
+  const alc = [...agruparPor(R.recs, r => sedeAlc(r.p.sede)).entries()].map(([k, rs]) => ({ k, ...agregar(rs) })).filter(x => x.pres > 0).sort((a, b) => b.acrP - a.acrP);
+  if (alc.length) {
+    const mitad = Math.ceil(alc.length / 2), fx = x => ({ l: esc(x.k), s: `${fmt(x.pres)} pres. · asist. ${fp(x.asis, 0)}`, v: x.acrP });
+    L.push(lamina('', 'Resultados · territorio', 'Acreditación por alcaldía de la sede', 'Alcaldía donde se ubica la sede de aplicación, ordenadas de mayor a menor acreditación. El detalle por sede está en la plataforma.',
+      `<div class="l-dos l-comp"><div class="l-lista">${lFilas(alc.slice(0, mitad).map(fx))}</div>${alc.length > 1 ? `<div class="l-lista">${lFilas(alc.slice(mitad).map(fx))}</div>` : ''}</div>`, sig()));
   }
-  // asistencia por corte
-  const ac = cs.map(c => ({ c, a: agregar(R.recs.filter(r => r.p.corte === c.id)) })).filter(x => x.a.venc);
-  if (ac.length) {
-    const lo = ac.reduce((m, x) => x.a.asis < m.a.asis ? x : m);
-    L.push(lamina('', 'Asistencia', 'Asistencia por turno', `${ac.length > 1 ? `El turno con menor asistencia es <b>${lo.c.n}</b> (${fp(lo.a.asis)}). ` : ''}Se cuenta como presente a quien inició el intento, aunque no haya contestado.`,
-      lBarras(ac.map(x => ({ l: x.c.n, s: `${x.c.hora} h · ${fmt(x.a.pres)} de ${fmt(x.a.venc)}`, v: x.a.asis, c: C.verde }))), sig()));
-  }
-  // sedes
+
+  /* ---------------- PARTE 2 · ANÁLISIS ---------------- */
+  L.push(lDivisoria('Parte 2', 'Análisis', 'Qué muestran los resultados, dónde están las diferencias y qué conviene atender. Las lecturas son preliminares y no implican causalidad.', sig()));
+  const H = [];
+  const ord = [...bl].sort((x, y) => y.a.acrP - x.a.acrP);
+  if (ord.length > 1) { const a = ord[0], z = ord[ord.length - 1]; H.push({ v: `${(a.a.acrP - z.a.acrP).toFixed(0)} pts`, t: `de diferencia entre bloques: <b>${a.b.n}</b> (${fp(a.a.acrP)}) frente a <b>${z.b.n}</b> (${fp(z.a.acrP)}).` }); }
+  const acv = ac.filter(x => x.a.venc >= 20);
+  if (acv.length > 1) { const lo = acv.reduce((m, x) => x.a.asis < m.a.asis ? x : m); H.push({ v: fp(lo.a.asis, 0), t: `de asistencia en <b>${lo.c.n}</b>, el corte con menor asistencia hasta ahora.` }); }
+  const D = perfilDatos().filter(d => d.br != null && d.k !== 'turno').sort((a, b) => b.br - a.br);
+  if (D.length) { const d = D[0]; H.push({ v: `${d.br.toFixed(0)} pts`, t: `de brecha por <b>${d.t.toLowerCase()}</b>: ${esc(d.alto.g)} ${fp(d.alto.acrP)} frente a ${esc(d.bajo.g)} ${fp(d.bajo.acrP)}. Se observa una asociación, no una causa.` }); }
   const fs = [...agruparPor(R.recs, r => r.p.sede).entries()].map(([k, rs]) => ({ k, ...agregar(rs) })).filter(x => x.pres >= 15 && x.acrP != null).sort((a, b) => b.acrP - a.acrP);
+  if (fs.length >= 2) H.push({ v: `${(fs[0].acrP - fs[fs.length - 1].acrP).toFixed(0)} pts`, t: `separan a la sede con mayor acreditación (<b>${esc(sedeNombre(fs[0].k))}</b>) de la de menor (<b>${esc(sedeNombre(fs[fs.length - 1].k))}</b>), entre sedes con 15 o más evaluaciones.` });
+  if (P.resueltas) H.push({ v: fp(pc(P.todos, P.resueltas), 0), t: `de las personas con todos sus bloques calificados acreditaría todo lo que presentaba (${fmt(P.todos)} de ${fmt(P.resueltas)}).` });
+  L.push(lamina('', 'Análisis · hallazgos', 'Hallazgos principales', '',
+    `<div class="l-hall">${H.slice(0, 4).map((h, i) => `<div class="l-h"><div class="l-h-n">0${i + 1}</div><div class="l-h-v">${h.v}</div><div class="l-h-t">${h.t}</div></div>`).join('')}</div>`, sig()));
+  const D3 = D.slice(0, 3);
+  if (D3.length) {
+    const d0 = D3[0];
+    L.push(lamina('', 'Análisis · perfil', `La mayor brecha de acreditación se observa por ${d0.t.toLowerCase()}`, `Entre <b>${esc(d0.alto.g)}</b> (${fp(d0.alto.acrP)}) y <b>${esc(d0.bajo.g)}</b> (${fp(d0.bajo.acrP)}) hay ${d0.br.toFixed(1)} puntos. Puede reflejar otras diferencias entre los grupos, como la edad o el bloque que presentan.`,
+      `<div class="l-dos l-comp" style="grid-template-columns:repeat(${D3.length},1fr)">${D3.map(d => `<div class="l-lista"><h5>${d.t} <span style="font-size:16px;color:#8C4A4A;font-family:Oswald,sans-serif">· ${d.br.toFixed(1)} pts</span></h5>${lFilas(d.gs.filter(g => g.pres >= 30).map(g => ({ l: esc(g.g), s: fmt(g.pres), v: g.acrP })))}</div>`).join('')}</div>`, sig()));
+  }
   if (fs.length >= 6) {
-    const fila = x => `<div class="l-fila"><span>${esc(sedeNombre(x.k))}<small style="display:block;font-size:13px;color:#9B9683">${esc(sedeAlc(x.k))} · ${fmt(x.pres)} presentadas</small></span><div class="mini"><i style="width:${x.acrP}%;background:${colorPct(x.acrP)}"></i></div><b>${fp(x.acrP, 0)}</b></div>`;
-    const top = fs.slice(0, 6), bot = fs.slice(-6).reverse();
-    L.push(lamina('', 'Sedes', `Entre sedes hay hasta ${(fs[0].acrP - fs[fs.length - 1].acrP).toFixed(0)} puntos de diferencia en acreditación`, `Se comparan ${fs.length} sedes con 15 o más evaluaciones presentadas. La diferencia puede deberse al perfil de quienes asisten a cada sede; no indica por sí sola la calidad de la sede.`,
-      `<div class="l-dos"><div class="l-lista"><h5>Mayor acreditación</h5>${top.map(fila).join('')}</div><div class="l-lista"><h5>Menor acreditación</h5>${bot.map(fila).join('')}</div></div>`, sig()));
+    const fx = x => ({ l: esc(sedeNombre(x.k)), s: `${esc(sedeAlc(x.k))} · ${fmt(x.pres)}`, v: x.acrP });
+    L.push(lamina('', 'Análisis · sedes', `Entre sedes hay hasta ${(fs[0].acrP - fs[fs.length - 1].acrP).toFixed(0)} puntos de diferencia`, `Se comparan ${fs.length} sedes con 15 o más evaluaciones. La diferencia puede deberse al perfil de quienes asisten a cada sede y no indica por sí sola la calidad de la sede.`,
+      `<div class="l-dos"><div class="l-lista" style="--c:${C.verde}"><h5>Mayor acreditación</h5>${lFilas(fs.slice(0, 6).map(fx))}</div><div class="l-lista" style="--c:${C.rojo}"><h5>Menor acreditación</h5>${lFilas(fs.slice(-6).reverse().map(fx))}</div></div>`, sig()));
   }
-  // perfil
-  const D = perfilDatos().filter(d => d.br != null && d.k !== 'turno').sort((a, b) => b.br - a.br).slice(0, 3);
-  if (D.length) {
-    const d0 = D[0];
-    L.push(lamina('', 'Perfil', `La mayor brecha de acreditación se observa por ${d0.t.toLowerCase()}`, `Entre <b>${esc(d0.alto.g)}</b> (${fp(d0.alto.acrP)}) y <b>${esc(d0.bajo.g)}</b> (${fp(d0.bajo.acrP)}) hay ${d0.br.toFixed(1)} puntos. Es una asociación: puede reflejar otras diferencias entre los grupos, como la edad o el bloque que presentan.`,
-      `<div class="l-dos l-comp" style="grid-template-columns:repeat(${D.length},1fr)">${D.map(d => `<div class="l-lista"><h5>${d.t} <span style="font-size:16px;color:#8C4A4A;font-family:Inter">· ${d.br.toFixed(1)} pts</span></h5>${d.gs.filter(g => g.pres >= 30).map(g => `<div class="l-fila"><span>${esc(g.g)}<small>${fmt(g.pres)}</small></span><div class="mini"><i style="width:${g.acrP}%;background:${colorPct(g.acrP)}"></i></div><b>${fp(g.acrP, 0)}</b></div>`).join('')}</div>`).join('')}</div>`, sig()));
-  }
-  // reactivos
-  const difs = []; BLOQUES.forEach(b => { const A = reactivos(b.k); if (A && A.N >= 30) A.p.forEach((p, j) => difs.push({ b: b.k, j, p })); });
+  const difs = []; BLOQUES.forEach(b => { const A = reactivos(b.k); if (A && A.N >= 30) A.p.forEach((p, j) => difs.push({ b: b.k, j, p, D: A.D[j] })); });
   if (difs.length) {
     difs.sort((a, b) => a.p - b.p); const top = difs.slice(0, 8);
     const cuenta = Object.entries(top.reduce((m, x) => (m[x.b] = (m[x.b] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0];
-    L.push(lamina('', 'Reactivos', 'Los reactivos con menor porcentaje de acierto', `${cuenta[1] >= 3 ? `${cuenta[1]} de los 8 reactivos más difíciles pertenecen a <b>${BQ[cuenta[0]].n}</b>. ` : ''}La dificultad es el porcentaje de personas que acertaron (Teoría Clásica de los Tests). Un reactivo con muy pocos aciertos conviene revisarlo antes de la siguiente aplicación.`,
-      lBarras(top.map(x => ({ l: `${BQ[x.b].n.split(',')[0]} · P. ${x.j + 1}`, s: '', v: x.p * 100, c: colP(x.p) }))), sig()));
+    L.push(lamina('', 'Análisis · reactivos', 'Los reactivos con menor porcentaje de acierto', `${cuenta[1] >= 3 ? `${cuenta[1]} de los 8 reactivos más difíciles pertenecen a <b>${BQ[cuenta[0]].n}</b>. ` : ''}Un reactivo con muy pocos aciertos conviene revisarlo antes de la siguiente aplicación.`,
+      lBarras(top.map(x => ({ l: `${BQ[x.b].n.split(',')[0]} · P. ${x.j + 1}`, s: x.D == null ? '' : `discriminación ${x.D.toFixed(2)}`, v: x.p * 100, c: colP(x.p) }))), sig()));
   }
-  // control de calidad
-  const rev = R.alertas.filter(a => a.tipo === 'revision').length, na = R.alertas.filter(a => a.tipo === 'noasig').length, va = R.alertas.filter(a => a.tipo === 'vacio').length;
-  L.push(lamina('', 'Notas', 'Cómo leer estos resultados', '',
-    `<div class="l-nota" style="width:auto;flex:1"><b>Criterios</b>Acredita quien obtiene 60% de aciertos o más en el bloque (calificación de 6.0). Si la persona inició el intento se considera presentada, aunque no haya contestado. Las cifras son preliminares y pueden cambiar al validar incidencias.</div>
-     <div class="l-nota" style="width:auto;flex:1"><b>En revisión</b>${fmt(rev)} evaluaciones con más de un intento, calificadas con el máximo por reactivo hasta validar la incidencia.<br>${fmt(na)} intentos en bloques no asignados, fuera del cálculo.<br>${fmt(va)} presentaron sin contestar.</div>`, sig()));
+  const rev = R.alertas.filter(a => a.tipo === 'revision').length, na = R.alertas.filter(a => a.tipo === 'noasig').length, va = R.alertas.filter(a => a.tipo === 'vacio').length, inc = R.alertas.filter(a => a.tipo === 'incid').length;
+  const pend = CORTES.filter(c => !cs.includes(c));
+  L.push(lamina('', 'Análisis · atención', 'Puntos de atención', '',
+    `<div class="l-hall">${[[fmt(rev), 'evaluaciones con más de un intento, calificadas con el máximo por reactivo y <b>en revisión</b> hasta validar la incidencia.'], [fmt(na), 'intentos en <b>bloques no asignados</b>. No cuentan en los resultados y deben revisarse.'], [fmt(va), 'personas iniciaron el intento <b>sin contestar</b>; cuentan como presentadas con 0.'], [pend.length ? `${pend.length}` : '0', pend.length ? `cortes <b>pendientes</b>: ${pend.map(c => c.hora + ' h').join(', ')}. Las cifras cambiarán al recibirlos.` : `cortes pendientes. ${fmt(inc)} incidencias ya resueltas.`]].map((h, i) => `<div class="l-h"><div class="l-h-n">0${i + 1}</div><div class="l-h-v">${h[0]}</div><div class="l-h-t">${h[1]}</div></div>`).join('')}</div>`, sig()));
+  L.push(lamina('', 'Notas metodológicas', 'Cómo leer estos resultados', '',
+    `<div class="l-dos"><div class="l-nota"><b>Criterios</b>Acredita quien obtiene 60% de aciertos o más en el bloque (calificación de 6.0); se compara por número de aciertos para evitar errores de redondeo. Si la persona inició el intento se considera presentada. Las cifras son preliminares.</div>
+     <div class="l-nota"><b>Métodos</b>Brechas: comparación de proporciones entre grupos con 30 o más evaluaciones. Reactivos: índice de dificultad y de discriminación de la Teoría Clásica de los Tests. Varios intentos: máximo por reactivo, conforme al criterio acordado con FABIS.</div></div>`, sig()));
   return L;
 }
 function escalar() {
