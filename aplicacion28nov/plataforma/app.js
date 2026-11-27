@@ -563,21 +563,47 @@ function perfilDatos() {
     return { k, t, gs, br, brA, alto: ok.length > 1 ? ok.reduce((m, x) => x.acrP > m.acrP ? x : m) : null, bajo: ok.length > 1 ? ok.reduce((m, x) => x.acrP < m.acrP ? x : m) : null };
   });
 }
+let perfilM = 'acrP';
 function pintarPerfil() {
   const v = $('#v-perfil'); if (!S.socio) { v.innerHTML = sinBase(); return; }
-  const T = S.R.T, base = T.acrP, D = perfilDatos().sort((a, b) => (b.br ?? -1) - (a.br ?? -1));
-  const dif = g => g.acrP == null || base == null ? null : g.acrP - base;
-  const esc20 = 20;
-  const div = d => { if (d == null) return '<div class="pf-dif"></div>'; const w = Math.min(50, Math.abs(d) / esc20 * 50); return `<div class="pf-dif"><div class="pf-eje"><i style="${d < 0 ? `right:50%;width:${w}%;background:${C.rojo}` : `left:50%;width:${w}%;background:${C.verde}`}"></i></div><b style="color:${d < 0 ? C.rojoD : C.verdeD}">${d > 0 ? '+' : ''}${d.toFixed(1)}</b></div>`; };
-  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Perfil de aspirantes ${metodo("<div class='tt'>Método · comparación de proporciones</div>Para cada grupo se calcula su asistencia y su acreditación. La última columna es la diferencia, en puntos porcentuales, contra la acreditación general. La brecha de cada característica es la distancia entre su grupo más alto y el más bajo, solo con grupos de 30 o más evaluaciones presentadas. Una diferencia muestra una asociación, no una causa.")}</div><div class="sec-d">Ordenado de mayor a menor brecha. Acreditación general: <b>${fp(base)}</b>. Los grupos con menos de 30 evaluaciones aparecen atenuados.</div></div></div>
-  <div class="panel pf">
-    <div class="pf-cab"><span>Característica</span><span>Grupo</span><span class="n">Personas</span><span>Asistencia</span><span>Acreditación</span><span class="c">Frente al general</span></div>
-    ${D.map(d => `<div class="pf-var">
-      <div class="pf-v"><b>${d.t}</b>${d.br != null ? `<span class="chip ${d.br >= 10 ? 'r' : d.br >= 5 ? 'a' : ''}" data-tip="<div class='tt'>Brecha</div>Diferencia entre el grupo con mayor y el de menor acreditación.">brecha ${d.br.toFixed(1)} pts</span>` : '<span class="chip">sin brecha medible</span>'}</div>
-      <div class="pf-gs">${d.gs.map(g => `<div class="pf-g ${g.pres < 30 ? 'tenue' : ''}" data-tip="<div class='tt'>${esc(d.t)}: ${esc(g.g)}</div>${fmt(g.personas)} personas<br>Asistencia <b>${fp(g.asis)}</b> · ${fmt(g.pres)} de ${fmt(g.venc)}<br>Acreditación <b>${fp(g.acrP)}</b> · promedio ${f1(g.prom)}">
-        <span class="pf-n">${esc(g.g)}</span><span class="n cifra">${fmt(g.personas)}</span>${mb(g.asis, C.arena)}${mb(g.acrP)}${div(dif(g))}</div>`).join('')}</div>
-    </div>`).join('')}
+  const T = S.R.T, m = perfilM, gen = m === 'acrP' ? T.acrP : T.asis, nMin = 30, cuenta = g => m === 'acrP' ? g.pres : g.venc;
+  const D = perfilDatos().map(d => {
+    const gs = d.gs.filter(g => g[m] != null), ok = gs.filter(g => cuenta(g) >= nMin);
+    const br = ok.length > 1 ? Math.max(...ok.map(g => g[m])) - Math.min(...ok.map(g => g[m])) : null;
+    return { ...d, gs, ok, brm: br };
+  }).sort((a, b) => (b.brm ?? -1) - (a.brm ?? -1));
+  const vals = D.flatMap(d => d.gs.map(g => g[m])).concat(gen ?? []);
+  if (!vals.length) { v.innerHTML = `<div class="vacio panel"><b>Perfil de aspirantes</b>Aparecerá en cuanto se reciba el primer corte.</div>`; return; }
+  const lo = Math.max(0, Math.floor((Math.min(...vals) - 4) / 5) * 5), hi = Math.min(100, Math.ceil((Math.max(...vals) + 4) / 5) * 5);
+  const X = val => (val - lo) / (hi - lo) * 100, paso = hi - lo > 40 ? 10 : 5;
+  const ticks = []; for (let t = lo; t <= hi; t += paso) ticks.push(t);
+  const maxP = Math.max(...D.flatMap(d => d.gs.map(g => g.personas)));
+  const tam = p => .55 + 1.05 * Math.sqrt(p / maxP);
+  const etq = m === 'acrP' ? 'Acreditación' : 'Asistencia';
+  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Brechas por perfil ${metodo(`<div class='tt'>Método · comparación de proporciones</div>Cada punto es un grupo; su posición es su ${etq.toLowerCase()} y su tamaño, cuántas personas tiene. La línea oscura es el promedio general. La franja une al grupo más alto con el más bajo: entre más larga, mayor la brecha. Solo se mide la brecha entre grupos con 30 o más evaluaciones; los puntos huecos tienen menos. Una diferencia muestra una asociación, no una causa.`)}</div><div class="sec-d">Cada punto es un grupo de aspirantes; verde, por arriba del general; rojo, por debajo. Toca una fila para ver el detalle.</div></div>
+    <div class="seg"><button data-pm="acrP" class="${m === 'acrP' ? 'on' : ''}">Acreditación</button><button data-pm="asis" class="${m === 'asis' ? 'on' : ''}">Asistencia</button></div></div>
+  <div class="panel bz-p">
+    <div class="bz bz-cab"><div class="bz-l"><span class="ceja">Característica</span></div>
+      <div class="bz-t">${ticks.map(t => `<span class="bz-tk" style="left:${X(t)}%">${t}%</span>`).join('')}<span class="bz-gl" style="left:${X(gen)}%">General ${fp(gen)}</span></div>
+      <div class="bz-v"><span class="ceja">Brecha</span></div></div>
+    ${D.map(d => {
+      const ord = [...d.gs].sort((a, b) => a[m] - b[m]), mn = d.ok.length ? d.ok.reduce((a, g) => g[m] < a[m] ? g : a) : null, mx = d.ok.length ? d.ok.reduce((a, g) => g[m] > a[m] ? g : a) : null;
+      const visible = g => d.gs.length <= 3 || g === mn || g === mx;
+      return `<div class="bz" data-pv="${d.k}">
+        <div class="bz-l"><b>${d.t}</b><span>${d.gs.length} grupos</span></div>
+        <div class="bz-t"><div class="bz-linea"></div>${ticks.map(t => `<i class="bz-gr" style="left:${X(t)}%"></i>`).join('')}
+          ${mn && mx ? `<div class="bz-rango" style="left:${X(mn[m])}%;width:${X(mx[m]) - X(mn[m])}%"></div>` : ''}
+          <i class="bz-gen" style="left:${X(gen)}%"></i>
+          ${ord.map((g, i) => { const c = g[m] >= gen ? C.verde : C.rojo, pq = cuenta(g) < nMin; return `<span class="bz-d ${pq ? 'hueco' : ''}" style="left:${X(g[m])}%;--s:${tam(g.personas)}rem;--c:${c}" data-tip="<div class='tt'>${esc(d.t)}: ${esc(g.g)}</div>${etq} <b>${fp(g[m])}</b> (${g[m] - gen >= 0 ? '+' : ''}${(g[m] - gen).toFixed(1)} pts frente al general)<br>${fmt(g.personas)} personas · ${fmt(cuenta(g))} evaluaciones${pq ? '<br>Grupo pequeño: no entra en la brecha' : ''}"></span>${visible(g) ? `<span class="bz-e ${i % 2 ? 'ab' : 'ar'}" style="left:${X(g[m])}%">${esc(g.g)}</span>` : ''}`; }).join('')}
+        </div>
+        <div class="bz-v">${d.brm != null ? `<b style="color:${d.brm >= 10 ? C.rojoD : d.brm >= 5 ? C.arenaD : 'var(--tinta-2)'}">${d.brm.toFixed(1)}</b><span>pts</span>` : '<span>—</span>'}</div>
+      </div>`; }).join('')}
+    <div class="leyenda"><span><i style="background:${C.verde};border-radius:50%"></i>Arriba del general</span><span><i style="background:${C.rojo};border-radius:50%"></i>Abajo del general</span><span><i style="border:2px solid ${C.rojo};border-radius:50%"></i>Grupo con menos de 30 evaluaciones</span><span><i style="background:var(--tinta);width:2px"></i>Promedio general</span><span>Tamaño del punto = número de personas</span></div>
   </div>`;
+}
+function detallePerfil(k) {
+  const d = perfilDatos().find(x => x.k === k); if (!d) return;
+  abrirCajon(d.t, 'Detalle por grupo', `<table class="tabla"><thead><tr><th>Grupo</th><th class="n">Personas</th><th>Asistencia</th><th>Acreditación</th><th class="n">Prom.</th></tr></thead><tbody>${d.gs.map(g => `<tr class="${g.pres < 30 ? 'tenue' : ''}"><td><b>${esc(g.g)}</b></td><td class="n">${fmt(g.personas)}</td><td>${mb(g.asis, C.arena)}</td><td>${mb(g.acrP)}</td><td class="n">${f1(g.prom)}</td></tr>`).join('')}</tbody></table>`);
 }
 
 let reactB = 'PM';
@@ -939,6 +965,8 @@ function eventos() {
     const iv = t.closest('[data-ver]'); if (iv) { abrirPres(iv.dataset.ver); return; }
     const ip = t.closest('[data-pdf]'); if (ip) { const m = ip.dataset.pdf; lams = m === 'informe' ? construirInforme() : construirLaminas(m); pdfPres(); return; }
     const iw = t.closest('[data-wa]'); if (iw) { compartir(textoInforme(iw.dataset.wa)); return; }
+    const pm = t.closest('[data-pm]'); if (pm) { perfilM = pm.dataset.pm; pintarPerfil(); return; }
+    const pv = t.closest('[data-pv]'); if (pv) { detallePerfil(pv.dataset.pv); return; }
     const sb = t.closest('[data-sb]'); if (sb) { sedesF.b = sb.dataset.sb; pintarSedes(); return; }
     if (t.closest('[data-sf-limpiar]')) { sedesF = { b: '', c: '', a: '' }; pintarSedes(); return; }
     const sm = t.closest('[data-sm]'); if (sm) { sedesModo = sm.dataset.sm; sedesOrden = { k: 'acrP', asc: false }; pintarSedes(); return; }
