@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Oswald:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=202611271257">
+<link rel="stylesheet" href="estilos.css?v=202611271330">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -50,10 +50,9 @@
       <div class="cab-acciones">
         <div class="estado" id="estado" data-tip=""><span class="pulso"></span><span id="estado-txt">Conectando…</span></div>
         <button class="ib" id="b-sync" data-tip="Actualizar ahora"><svg><use href="#i-sync"/></svg></button>
-        <button class="ib" id="b-inf" data-tip="Informe de avance (PDF o WhatsApp)"><svg><use href="#i-pdf"/></svg></button>
         <button class="ib" id="b-parte" data-tip="Enviar parte del corte por WhatsApp"><svg><use href="#i-wa"/></svg></button>
         <button class="ib" id="b-csv" data-tip="Descargar resultados (Excel/CSV)"><svg><use href="#i-down"/></svg></button>
-        <button class="ib ib-prim" id="b-pres" data-tip="Presentación de análisis: preliminar durante la jornada, final al recibir los 6 cortes"><svg><use href="#i-slides"/></svg></button>
+        <button class="ib ib-prim" id="b-pres" data-tip="Informes y presentaciones"><svg><use href="#i-slides"/></svg></button>
       </div>
     </div>
     <div class="cortes" id="cortes"></div>
@@ -65,6 +64,7 @@
     <button data-v="sedes"><svg><use href="#i-pin"/></svg><span>Sedes</span></button>
     <button data-v="perfil"><svg><use href="#i-people"/></svg><span>Perfil</span></button>
     <button data-v="reactivos"><svg><use href="#i-items"/></svg><span>Reactivos</span></button>
+    <button data-v="informes"><svg><use href="#i-slides"/></svg><span>Informes</span></button>
     <button data-v="alertas"><svg><use href="#i-alert"/></svg><span>Alertas</span><b class="badge" id="badge-al"></b></button>
   </nav>
 
@@ -74,6 +74,7 @@
     <section class="vista" id="v-sedes"></section>
     <section class="vista" id="v-perfil"></section>
     <section class="vista" id="v-reactivos"></section>
+    <section class="vista" id="v-informes"></section>
     <section class="vista" id="v-alertas"></section>
   </main>
   <footer class="pie">Resultados preliminares calculados desde las exportaciones de Moodle. Acredita quien obtiene al menos el 60% de aciertos del bloque (calificación ≥ 6.0). Los casos con varios intentos se califican con el máximo por reactivo y quedan en revisión hasta validar la incidencia.</footer>
@@ -107,6 +108,6 @@
 <div id="imprimir"></div>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script src="app.js?v=202611271257"></script>
+<script src="app.js?v=202611271330"></script>
 </body>
 </html>

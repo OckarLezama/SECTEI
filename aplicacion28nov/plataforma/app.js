@@ -226,6 +226,14 @@ function procesarArchivo(nombre, libro) {
   return { tipo: 'bloque', bloque: b, info: `${BQ[b].n} · ${fmt(n)} intentos · ${items.length} reactivos` };
 }
 
+async function fechaBase() {
+  if (new URLSearchParams(location.search).get('manifest')) return new Date();
+  try {
+    const r = await fetch(`https://api.github.com/repos/${CFG.owner}/${CFG.repo}/commits?path=${CFG.dir}&per_page=1&sha=${CFG.branch}`, { cache: 'no-store' });
+    if (!r.ok) return null; const j = await r.json(); return j[0] ? new Date(j[0].commit.committer.date) : null;
+  } catch (e) { return null; }
+}
+const fechaHora = d => d ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + hora(d) + ' h' : 'sin dato';
 let cargando = false, siguiente = null;
 async function cargar(manual) {
   if (cargando) return; cargando = true;
@@ -253,6 +261,7 @@ async function cargar(manual) {
       });
       S.archivos = new Map([...nuevos.entries()].sort((a, b) => a[0].localeCompare(b[0])));
       if (DEMO && S.socio) generarDemo();
+      S.fechaBase = DEMO ? new Date() : await fechaBase();
       calcular(); pintar();
       if (manual || S.actualizado) avisa('Datos actualizados');
     } else if (manual) avisa('Sin archivos nuevos');
@@ -383,8 +392,36 @@ function contar(raiz) {
     requestAnimationFrame(paso);
   });
 }
+let presModo = 'analisis';
+const INFORMES = {
+  informe: { t: 'Informe de avance', d: 'Una hoja con el estado de la jornada al último corte: asistencia, acreditación, avance por corte y por bloque. Para enviarse después de cada corte.', c: C.arena },
+  resultados: { t: 'Presentación de resultados', d: 'Las cifras totales sin interpretar: generales, asistencia por corte, acreditación por bloque, por alcaldía y aspirantes según bloques acreditados.', c: C.verde },
+  analisis: { t: 'Presentación de análisis', d: 'Qué muestran los resultados: hallazgos principales, brechas por perfil, diferencias entre sedes, reactivos difíciles y puntos de atención.', c: C.rojo },
+};
+function textoInforme(modo) {
+  if (modo === 'informe') return textoParte();
+  const R = S.R, T = R.T, cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k)));
+  return [`*${INFORMES[modo].t} · Parcialidades SABER-SECTEI*`, `_${cs.length === 6 ? 'Jornada concluida' : `Preliminar · ${cs.length} de 6 cortes`} · base actualizada ${fechaHora(S.fechaBase)}_`, '',
+    `• Asistencia: *${fp(T.asis)}* (${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones)`, `• Acreditación: *${fp(T.acrP)}* · promedio ${f1(T.prom)}`, '', 'Consulta la presentación completa:', location.href.split('?')[0]].join('\n');
+}
+function pintarInformes() {
+  const v = $('#v-informes'); if (!S.socio) { v.innerHTML = sinBase(); return; }
+  const R = S.R, cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k))), fin = cs.length === 6;
+  const estado = !cs.length ? ['Sin datos', ''] : fin ? ['Final', 'v'] : [`Preliminar · ${cs.length} de 6 cortes`, 'a'];
+  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Informes y presentaciones ${metodo("<div class='tt'>Cómo funcionan</div>Se generan solos con los datos que hay en ese momento. Mientras falten cortes son preliminares; al recibir los 6 cortes pasan a ser finales. Todo se puede ver en pantalla, guardar en PDF o compartir por WhatsApp.")}</div><div class="sec-d">Base actualizada: <b>${fechaHora(S.fechaBase)}</b> · ${cs.length ? `último corte: ${cs[cs.length - 1].hora} h` : 'aún sin cortes'}</div></div></div>
+  <div class="infs">${Object.entries(INFORMES).map(([k, x]) => {
+    let lam = ''; try { lam = (k === 'informe' ? construirInforme() : construirLaminas(k))[k === 'informe' ? 0 : 1] || ''; } catch (e) { console.error(e); }
+    if (!lam) try { lam = construirLaminas(k)[0]; } catch (e) {}
+    return `<div class="inf-card" style="--c:${x.c}">
+      <div class="mini-lam" data-ver="${k}">${lam.replace('class="lam', 'class="lam on')}</div>
+      <div class="inf-cuerpo"><div class="inf-t"><b>${x.t}</b><span class="chip ${estado[1]}">${estado[0]}</span></div><p>${x.d}</p>
+      <div class="inf-acc"><button class="ib" data-ver="${k}" data-tip="Ver en pantalla"><svg><use href="#i-slides"/></svg></button><button class="ib" data-pdf="${k}" data-tip="Guardar como PDF"><svg><use href="#i-pdf"/></svg></button><button class="ib" data-wa="${k}" data-tip="Compartir por WhatsApp"><svg><use href="#i-wa"/></svg></button></div></div>
+    </div>`; }).join('')}</div>`;
+  escalarMinis();
+}
+function escalarMinis() { requestAnimationFrame(() => document.querySelectorAll('.mini-lam').forEach(el => { const l = el.querySelector('.lam'); if (l) l.style.transform = `scale(${el.clientWidth / 1600})`; })); }
 function pintar() {
-  pintarCortes(); pintarVivo(); pintarBloques(); pintarSedes(); pintarPerfil(); pintarReactivos(); pintarAlertas();
+  pintarCortes(); pintarInformes(); pintarVivo(); pintarBloques(); pintarSedes(); pintarPerfil(); pintarReactivos(); pintarAlertas();
   const nal = S.R ? S.R.alertas.filter(a => a.tipo !== 'vacio' && a.tipo !== 'incid').length : 0;
   contar($('#v-vivo'));
   const bd = $('#badge-al'); bd.textContent = nal > 999 ? '999+' : nal; bd.classList.toggle('ver', nal > 0);
@@ -485,10 +522,11 @@ function pintarBloques() {
   }).join('')}</div>`;
 }
 
-let sedesModo = 'sede', sedesOrden = { k: 'acrP', asc: false }, sedesBusca = '';
+let sedesModo = 'sede', sedesOrden = { k: 'acrP', asc: false }, sedesBusca = '', sedesF = { b: '', c: '', a: '' };
+function recsSedes() { return S.R.recs.filter(r => (!sedesF.b || r.b === sedesF.b) && (!sedesF.c || r.p.corte === +sedesF.c) && (!sedesF.a || sedeAlc(r.p.sede) === sedesF.a)); }
 function filasSedes() {
   const fn = sedesModo === 'sede' ? r => r.p.sede : r => sedeAlc(r.p.sede);
-  return [...agruparPor(S.R.recs, fn).entries()].map(([k, rs]) => ({ k, nom: sedesModo === 'sede' ? sedeNombre(k) : k, alc: sedesModo === 'sede' ? sedeAlc(k) : '', ...agregar(rs) }));
+  return [...agruparPor(recsSedes(), fn).entries()].map(([k, rs]) => ({ k, nom: sedesModo === 'sede' ? sedeNombre(k) : k, alc: sedesModo === 'sede' ? sedeAlc(k) : '', ...agregar(rs) }));
 }
 function pintarSedes() {
   const v = $('#v-sedes'); if (!S.socio) { v.innerHTML = sinBase(); return; }
@@ -496,11 +534,21 @@ function pintarSedes() {
   const q = norm(sedesBusca); if (q) fs = fs.filter(f => norm(f.nom + ' ' + f.k + ' ' + f.alc).includes(q));
   const o = sedesOrden; fs.sort((a, b) => { const x = a[o.k] ?? -1, y = b[o.k] ?? -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (o.asc ? 1 : -1); });
   const th = (k, t, cls = '') => `<th class="${cls} ${o.k === k ? 'ord' + (o.asc ? ' asc' : '') : ''}" data-ord="${k}">${t}</th>`;
-  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">${sedesModo === 'sede' ? 'Sedes' : 'Alcaldías'} ${metodo("<div class='tt'>Lectura</div>Asistencia y acreditación de las evaluaciones asignadas a cada sede. La alcaldía es la de la sede donde se presenta, no la de residencia. Con pocas evaluaciones los porcentajes varían mucho: revisa la columna de presentadas antes de comparar.")}</div><div class="sec-d">${fs.length} ${sedesModo === 'sede' ? 'sedes' : 'alcaldías'} · toca una fila para ver su ficha</div></div>
+  const alcs = [...new Set([...S.socio.values()].map(p => sedeAlc(p.sede)))].sort();
+  const sel = (id, val, ops, todos) => `<label class="filtro"><select data-sf="${id}">${[['', todos], ...ops].map(([v, t]) => `<option value="${esc(v)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const A = agregar(recsSedes()), activos = [sedesF.b, sedesF.c, sedesF.a].filter(Boolean).length;
+  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">${sedesModo === 'sede' ? 'Sedes' : 'Alcaldías'} ${metodo("<div class='tt'>Lectura</div>Asistencia y acreditación de las evaluaciones asignadas a cada sede. La alcaldía es la de la sede donde se presenta, no la de residencia. Las filas con menos de 15 evaluaciones presentadas aparecen atenuadas: con pocos casos los porcentajes varían mucho.")}</div><div class="sec-d">${fs.length} ${sedesModo === 'sede' ? 'sedes' : 'alcaldías'} · toca una fila para ver su ficha</div></div>
    <div class="herr"><div class="seg"><button data-sm="sede" class="${sedesModo === 'sede' ? 'on' : ''}">Sede</button><button data-sm="alc" class="${sedesModo === 'alc' ? 'on' : ''}">Alcaldía</button></div>
-   <label class="buscar"><svg><use href="#i-search"/></svg><input id="q-sede" placeholder="Buscar" value="${esc(sedesBusca)}"></label></div></div>
+   <label class="buscar"><svg><use href="#i-search"/></svg><input id="q-sede" placeholder="Buscar sede" value="${esc(sedesBusca)}"></label></div></div>
+   <div class="filtros">
+     <div class="seg seg-b"><button data-sb="" class="${!sedesF.b ? 'on' : ''}">Todos</button>${BLOQUES.map(b => `<button data-sb="${b.k}" class="${sedesF.b === b.k ? 'on' : ''}" data-tip="${esc(b.n)}">${b.k}</button>`).join('')}</div>
+     ${sel('c', sedesF.c, CORTES.map(c => [c.id, `${c.hora} h · ${c.n}`]), 'Todos los turnos')}
+     ${sedesModo === 'sede' ? sel('a', sedesF.a, alcs.map(a => [a, a]), 'Todas las alcaldías') : ''}
+     ${activos ? `<button class="limpiar" data-sf-limpiar>Quitar filtros</button>` : ''}
+     <div class="filtro-res"><b>${fmt(A.pres)}</b> presentadas · asistencia <b>${fp(A.asis)}</b> · acreditación <b>${fp(A.acrP)}</b></div>
+   </div>
    <div class="panel"><div class="tabla-w"><table class="tabla"><thead><tr>${th('nom', sedesModo === 'sede' ? 'Sede' : 'Alcaldía')}${sedesModo === 'sede' ? th('alc', 'Alcaldía', 'ocm') : ''}${th('asig', 'Programadas', 'n ocm')}${th('pres', 'Presentaron', 'n')}${th('asis', 'Asistencia')}${th('acrP', 'Acreditación')}${th('prom', 'Promedio', 'n ocm')}</tr></thead><tbody>
-   ${fs.map(f => `<tr data-sede="${esc(f.k)}"><td><b>${esc(f.nom)}</b>${sedesModo === 'sede' && f.nom !== f.k ? `<span class="sub">${esc(f.k)}</span>` : ''}</td>${sedesModo === 'sede' ? `<td class="ocm">${esc(f.alc)}</td>` : ''}<td class="n ocm">${fmt(f.asig)}</td><td class="n">${fmt(f.pres)}</td><td>${mb(f.asis, colorPct(f.asis))}</td><td>${mb(f.acrP)}</td><td class="n ocm"><b class="num">${f1(f.prom)}</b></td></tr>`).join('')}
+   ${fs.map(f => `<tr data-sede="${esc(f.k)}" class="${f.pres < 15 ? 'tenue' : ''}"><td><b>${esc(f.nom)}</b>${sedesModo === 'sede' && f.nom !== f.k ? `<span class="sub">${esc(f.k)}</span>` : ''}</td>${sedesModo === 'sede' ? `<td class="ocm">${esc(f.alc)}</td>` : ''}<td class="n ocm">${fmt(f.asig)}</td><td class="n">${fmt(f.pres)}</td><td>${mb(f.asis, colorPct(f.asis))}</td><td>${mb(f.acrP)}</td><td class="n ocm"><b class="num">${f1(f.prom)}</b></td></tr>`).join('')}
    </tbody></table></div></div>`;
 }
 
@@ -517,13 +565,19 @@ function perfilDatos() {
 }
 function pintarPerfil() {
   const v = $('#v-perfil'); if (!S.socio) { v.innerHTML = sinBase(); return; }
-  const D = perfilDatos();
-  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Perfil de aspirantes ${metodo("<div class='tt'>Método</div>Comparación de proporciones entre grupos. La brecha es la diferencia en puntos porcentuales entre el grupo con mayor y menor acreditación, solo entre grupos con 30 o más evaluaciones presentadas. Una diferencia muestra una asociación, no una causa.")}</div><div class="sec-d">Asistencia (arriba) y acreditación (abajo) por cada característica. Los grupos con menos de 30 evaluaciones aparecen atenuados.</div></div></div>
-  <div class="perfil">${D.map(d => `<div class="pv"><div class="pv-t"><b>${d.t}</b><div class="pv-brecha" data-tip="<div class='tt'>Brecha de acreditación</div>Diferencia entre el grupo con mayor y el de menor acreditación (grupos con 30+ evaluaciones).">${d.br != null ? `brecha <strong>${d.br.toFixed(1)}</strong> pts` : ''}</div></div>
-    ${d.gs.map(g => `<div class="pg ${g.pres < 30 ? 'peq' : ''}"><div class="pg-l">${esc(g.g)}<span>${fmt(g.personas)} personas</span></div><div class="pg-b">
-      <div class="mb" style="--c:${C.arena}" data-tip="<div class='tt'>${esc(d.t)}: ${esc(g.g)}</div>Asistencia <b>${fp(g.asis)}</b> · ${fmt(g.pres)} de ${fmt(g.venc)}"><em>Asistencia</em><div class="pista"><i style="width:${g.asis || 0}%"></i></div><b>${fp(g.asis, 0)}</b></div>
-      <div class="mb" style="--c:${colorPct(g.acrP)}" data-tip="<div class='tt'>${esc(d.t)}: ${esc(g.g)}</div>Acreditación <b>${fp(g.acrP)}</b> · ${fmt(g.acr)} de ${fmt(g.pres)}<br>Promedio ${f1(g.prom)}"><em>Acreditación</em><div class="pista"><i style="width:${g.acrP || 0}%"></i></div><b>${fp(g.acrP, 0)}</b></div>
-    </div></div>`).join('')}</div>`).join('')}</div>`;
+  const T = S.R.T, base = T.acrP, D = perfilDatos().sort((a, b) => (b.br ?? -1) - (a.br ?? -1));
+  const dif = g => g.acrP == null || base == null ? null : g.acrP - base;
+  const esc20 = 20;
+  const div = d => { if (d == null) return '<div class="pf-dif"></div>'; const w = Math.min(50, Math.abs(d) / esc20 * 50); return `<div class="pf-dif"><div class="pf-eje"><i style="${d < 0 ? `right:50%;width:${w}%;background:${C.rojo}` : `left:50%;width:${w}%;background:${C.verde}`}"></i></div><b style="color:${d < 0 ? C.rojoD : C.verdeD}">${d > 0 ? '+' : ''}${d.toFixed(1)}</b></div>`; };
+  v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Perfil de aspirantes ${metodo("<div class='tt'>Método · comparación de proporciones</div>Para cada grupo se calcula su asistencia y su acreditación. La última columna es la diferencia, en puntos porcentuales, contra la acreditación general. La brecha de cada característica es la distancia entre su grupo más alto y el más bajo, solo con grupos de 30 o más evaluaciones presentadas. Una diferencia muestra una asociación, no una causa.")}</div><div class="sec-d">Ordenado de mayor a menor brecha. Acreditación general: <b>${fp(base)}</b>. Los grupos con menos de 30 evaluaciones aparecen atenuados.</div></div></div>
+  <div class="panel pf">
+    <div class="pf-cab"><span>Característica</span><span>Grupo</span><span class="n">Personas</span><span>Asistencia</span><span>Acreditación</span><span class="c">Frente al general</span></div>
+    ${D.map(d => `<div class="pf-var">
+      <div class="pf-v"><b>${d.t}</b>${d.br != null ? `<span class="chip ${d.br >= 10 ? 'r' : d.br >= 5 ? 'a' : ''}" data-tip="<div class='tt'>Brecha</div>Diferencia entre el grupo con mayor y el de menor acreditación.">brecha ${d.br.toFixed(1)} pts</span>` : '<span class="chip">sin brecha medible</span>'}</div>
+      <div class="pf-gs">${d.gs.map(g => `<div class="pf-g ${g.pres < 30 ? 'tenue' : ''}" data-tip="<div class='tt'>${esc(d.t)}: ${esc(g.g)}</div>${fmt(g.personas)} personas<br>Asistencia <b>${fp(g.asis)}</b> · ${fmt(g.pres)} de ${fmt(g.venc)}<br>Acreditación <b>${fp(g.acrP)}</b> · promedio ${f1(g.prom)}">
+        <span class="pf-n">${esc(g.g)}</span><span class="n cifra">${fmt(g.personas)}</span>${mb(g.asis, C.arena)}${mb(g.acrP)}${div(dif(g))}</div>`).join('')}</div>
+    </div>`).join('')}
+  </div>`;
 }
 
 let reactB = 'PM';
@@ -588,7 +642,7 @@ function tablaPorBloque(recs) {
 }
 function kpisMini(a) { return `<div class="kpis">${kpi('Programadas', fmt(a.asig), a.pend ? `${fmt(a.pend)} pendientes` : 'todas con corte', C.arena, 100)}${kpi('Asistencia', fp(a.asis), `${fmt(a.pres)} presentaron`, colorPct(a.asis), a.asis)}${kpi('Acreditación', fp(a.acrP), `${fmt(a.acr)} acreditan`, colorPct(a.acrP), a.acrP)}${kpi('Promedio', f1(a.prom), 'de 0 a 10', C.arena, (a.prom || 0) * 10)}</div>`; }
 function fichaSede(cod) {
-  const rs = S.R.recs.filter(r => (sedesModo === 'sede' ? r.p.sede : sedeAlc(r.p.sede)) === cod), a = agregar(rs);
+  const rs = recsSedes().filter(r => (sedesModo === 'sede' ? r.p.sede : sedeAlc(r.p.sede)) === cod), a = agregar(rs);
   const nom = sedesModo === 'sede' ? sedeNombre(cod) : cod;
   const porC = agruparPor(rs, r => r.p.corte);
   const html = `${kpisMini(a)}<h4>Por bloque</h4>${tablaPorBloque(rs)}<h4>Por turno</h4><table class="tabla"><thead><tr><th>Turno</th><th class="n">Programadas</th><th>Asistencia</th><th>Acreditación</th></tr></thead><tbody>${[...porC.entries()].sort((x, y) => x[0] - y[0]).map(([c, xs]) => { const b = agregar(xs); const ct = CORTES.find(k => k.id === c); return `<tr><td><b>${ct ? ct.n : 'Sin turno'}</b></td><td class="n">${fmt(b.asig)}</td><td>${mb(b.asis, colorPct(b.asis))}</td><td>${mb(b.acrP)}</td></tr>`; }).join('')}</tbody></table>`;
@@ -670,7 +724,8 @@ function construirInforme() {
     <div class="inf-c"><h5>Acreditación por bloque</h5>${BLOQUES.map(b => { const a = agregar(porB.get(b.k) || []); return `<div class="l-fila"><span>${b.k}<small>${fmt(a.pres)} pres.</small></span><div class="mini"><i style="width:${a.acrP || 0}%;background:${colorPct(a.acrP)}"></i></div><b>${a.pres ? fp(a.acrP, 0) : '—'}</b></div>`; }).join('')}</div>
   </div>
   <div class="inf-pie">${rev || na ? `En revisión: ${fmt(rev)} evaluaciones con varios intentos${na ? ` · ${fmt(na)} intentos en bloques no asignados` : ''}. ` : ''}Cifras preliminares; cambian con cada corte.</div>`;
-  return [lamina('l-inf', `Informe de avance · ${hora(new Date())} h`, titulo, '', cuerpo, 1)];
+  const sub = `Corte: <b>${ult ? ult.hora + ' h · ' + esc(ult.n) : 'sin cortes'}</b> · Última actualización de la base: <b>${fechaHora(S.fechaBase)}</b> · Generado: ${fechaHora(new Date())}`;
+  return [lamina('l-inf', 'Informe de avance', titulo, sub, cuerpo, 1)];
 }
 
 /* =====================================================================
@@ -722,17 +777,19 @@ function lDivisoria(parte, titulo, sub, n) {
     <div class="l-pie"><span>Parcialidades SABER-SECTEI · 28 de noviembre de 2026 · Resultados preliminares</span><span>${n}</span></div></div>`;
 }
 function lFilas(xs) { return xs.map(x => `<div class="l-fila"><span>${x.l}<small>${x.s || ''}</small></span><div class="mini"><i style="width:${x.v || 0}%;background:${x.c || colorPct(x.v)}"></i></div><b>${fp(x.v, 0)}</b></div>`).join(''); }
-function construirLaminas() {
+function construirLaminas(modo) {
+  modo = modo || 'analisis';
   const R = S.R, T = R.T, P = personas(), cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k)));
   const porB = agruparPor(R.recs, r => r.b);
   const bl = BLOQUES.map(b => ({ b, a: agregar(porB.get(b.k) || []) })).filter(x => x.a.pres > 0);
   const L = []; let n = 0; const sig = () => ++n;
-  const hoy = `Con información de ${cs.length} de 6 cortes · actualizado a las ${hora(S.actualizado || new Date())} h`;
-  L.push(lamina('l-port', cs.length === 6 ? 'SECTEI · Análisis final' : 'SECTEI · Análisis preliminar', cs.length === 6 ? 'Parcialidades SABER-SECTEI 2026: análisis final de la jornada' : 'Parcialidades SABER-SECTEI 2026: análisis preliminar', `Aplicación del sábado 28 de noviembre. ${hoy}.${cs.length < 6 ? ' Las cifras cambiarán al recibir los cortes pendientes.' : ''}`, '', sig()));
+  const fin = cs.length === 6, hoy = `Con información de ${cs.length} de 6 cortes · base actualizada: ${fechaHora(S.fechaBase)}`;
+  const tit = modo === 'resultados' ? (fin ? 'Resultados totales de la jornada' : 'Resultados preliminares de la jornada') : (fin ? 'Análisis final de la jornada' : 'Análisis preliminar de la jornada');
+  L.push(lamina('l-port', `SECTEI · Parcialidades SABER-SECTEI 2026`, tit, `Aplicación del sábado 28 de noviembre. ${hoy}.${fin ? '' : ' Las cifras cambiarán al recibir los cortes pendientes.'}`, '', sig()));
   if (!T.pres) { L.push(lamina('', 'Estado', 'Todavía no hay resultados', 'La presentación se completa sola conforme se suben los archivos de cada corte.', '', sig())); return L; }
 
   /* ---------------- PARTE 1 · RESULTADOS ---------------- */
-  L.push(lDivisoria('Parte 1', 'Resultados', 'Las cifras de la jornada, tal como se registraron en los cortes recibidos.', sig()));
+  if (modo === 'resultados') {
   L.push(lamina('', 'Resultados · cifras generales', 'Cifras generales de la jornada', `${hoy}. Una evaluación es un bloque asignado a una persona; cada aspirante presenta de 1 a 4.`,
     `<div class="l-kpis">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones esperadas`, colorPct(T.asis), T.asis], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones con 6.0 o más`, colorPct(T.acrP), T.acrP], ['Promedio', f1(T.prom), 'calificación de 0 a 10', C.arena, (T.prom || 0) * 10], ['Aspirantes', fmt(P.alguno), `presentaron de ${fmt(P.total)} convocados`, C.verde, pc(P.alguno, P.total)]].map(k => `<div class="l-kpi" style="--c:${k[3]}"><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div><div class="bar"><i style="width:${Math.min(100, k[4] || 0)}%"></i></div></div>`).join('')}</div>`, sig()));
   const ac = CORTES.map(c => ({ c, a: agregar(R.recs.filter(r => r.p.corte === c.id)) }));
@@ -747,12 +804,19 @@ function construirLaminas() {
       `<div class="l-dos l-comp"><div class="l-lista">${lFilas(alc.slice(0, mitad).map(fx))}</div>${alc.length > 1 ? `<div class="l-lista">${lFilas(alc.slice(mitad).map(fx))}</div>` : ''}</div>`, sig()));
   }
 
-  /* ---------------- PARTE 2 · ANÁLISIS ---------------- */
-  L.push(lDivisoria('Parte 2', 'Análisis', 'Qué muestran los resultados, dónde están las diferencias y qué conviene atender. Las lecturas son preliminares y no implican causalidad.', sig()));
+  // aspirantes según bloques acreditados
+  const pm = agruparPor(R.recs.filter(r => r.est !== 'pend'), r => r.p.f), dist = {};
+  for (const rs of pm.values()) { if (!rs.some(r => r.est === 'presento')) continue; const k = rs.length, a = rs.filter(r => r.est === 'presento' && r.acr).length; const key = a === k ? 'todos' : a === 0 ? 'ninguno' : 'algunos'; dist[key] = (dist[key] || 0) + 1; }
+  const tot = (dist.todos || 0) + (dist.algunos || 0) + (dist.ninguno || 0);
+  if (tot) L.push(lamina('', 'Resultados · aspirantes', 'Aspirantes según los bloques que acreditaron', `Personas que presentaron al menos un bloque, de acuerdo con cuántos de sus bloques asignados acreditaron (cada aspirante presenta de 1 a 4).`,
+    lBarras([['Acreditaron todos sus bloques', dist.todos, C.verdeD], ['Acreditaron algunos', dist.algunos, C.arena], ['No acreditaron ninguno', dist.ninguno, C.rojo]].map(([l, v, c]) => ({ l, s: `${fmt(v || 0)} personas`, v: pc(v || 0, tot), c }))), sig()));
+  return L; }
+
+  /* ---------------- ANÁLISIS ---------------- */
   const H = [];
   const ord = [...bl].sort((x, y) => y.a.acrP - x.a.acrP);
   if (ord.length > 1) { const a = ord[0], z = ord[ord.length - 1]; H.push({ v: `${(a.a.acrP - z.a.acrP).toFixed(0)} pts`, t: `de diferencia entre bloques: <b>${a.b.n}</b> (${fp(a.a.acrP)}) frente a <b>${z.b.n}</b> (${fp(z.a.acrP)}).` }); }
-  const acv = ac.filter(x => x.a.venc >= 20);
+  const acv = CORTES.map(c => ({ c, a: agregar(R.recs.filter(r => r.p.corte === c.id)) })).filter(x => x.a.venc >= 20);
   if (acv.length > 1) { const lo = acv.reduce((m, x) => x.a.asis < m.a.asis ? x : m); H.push({ v: fp(lo.a.asis, 0), t: `de asistencia en <b>${lo.c.n}</b>, el corte con menor asistencia hasta ahora.` }); }
   const D = perfilDatos().filter(d => d.br != null && d.k !== 'turno').sort((a, b) => b.br - a.br);
   if (D.length) { const d = D[0]; H.push({ v: `${d.br.toFixed(0)} pts`, t: `de brecha por <b>${d.t.toLowerCase()}</b>: ${esc(d.alto.g)} ${fp(d.alto.acrP)} frente a ${esc(d.bajo.g)} ${fp(d.bajo.acrP)}. Se observa una asociación, no una causa.` }); }
@@ -803,8 +867,8 @@ function verLam(i) {
 function abrirPres(modo) {
   $('#tip').classList.remove('ver');
   if (!S.socio) return avisa('Primero se necesita la base sociodemográfica');
-  lams = modo === 'informe' ? construirInforme() : construirLaminas();
-  $('.pres-t').firstChild.textContent = modo === 'informe' ? 'Informe de avance ' : (CORTES.every(c => BLOQUES.some(b => S.R.recibido.has(c.id + '|' + b.k))) ? 'Análisis final ' : 'Análisis preliminar '); $('#pres-pista').innerHTML = lams.join('');
+  lams = modo === 'informe' ? construirInforme() : construirLaminas(modo); presModo = modo;
+  $('.pres-t').firstChild.textContent = INFORMES[modo].t + ' '; $('#pres-pista').innerHTML = lams.join('');
   $('#pres').classList.add('ver'); $('#pres').setAttribute('aria-hidden', 'false');
   escalar(); verLam(0);
 }
@@ -842,18 +906,21 @@ function tooltips() {
   addEventListener('scroll', ocultar, { passive: true });
 }
 
+function irA(v) {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if (v === 'informes') escalarMinis();
+  scrollTo({ top: Math.min(scrollY, $('.cabecera').offsetHeight), behavior: 'smooth' });
+}
 function eventos() {
   $('#tabs').addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + b.dataset.v));
-    scrollTo({ top: Math.min(scrollY, $('.cabecera').offsetHeight), behavior: 'smooth' });
+    const b = e.target.closest('button[data-v]'); if (!b) return; irA(b.dataset.v);
   });
   $('#b-sync').onclick = () => cargar(true);
   $('#b-csv').onclick = descargarCSV;
   $('#b-parte').onclick = () => S.socio ? compartir(textoParte()) : avisa('Aún no hay datos');
-  $('#b-pres').onclick = () => abrirPres('analisis'); $('#b-inf').onclick = () => abrirPres('informe');
-  $('#p-x').onclick = cerrarPres; $('#p-pdf').onclick = pdfPres; $('#p-wa').onclick = () => compartir(textoParte());
+  $('#b-pres').onclick = () => irA('informes');
+  $('#p-x').onclick = cerrarPres; $('#p-pdf').onclick = pdfPres; $('#p-wa').onclick = () => compartir(textoInforme(presModo));
   $('#p-prev').onclick = () => verLam(lamIx - 1); $('#p-next').onclick = () => verLam(lamIx + 1);
   $('#pres-puntos').onclick = e => { const i = e.target.dataset.l; if (i != null) verLam(+i); };
   let x0 = null; $('#pres-escena').addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
@@ -862,13 +929,18 @@ function eventos() {
     if ($('#pres').classList.contains('ver')) { if (e.key === 'ArrowRight' || e.key === ' ') verLam(lamIx + 1); if (e.key === 'ArrowLeft') verLam(lamIx - 1); if (e.key === 'Escape') cerrarPres(); }
     else if (e.key === 'Escape') cerrarCajon();
   });
-  addEventListener('resize', () => { if ($('#pres').classList.contains('ver')) escalar(); });
+  addEventListener('resize', () => { if ($('#pres').classList.contains('ver')) escalar(); escalarMinis(); });
   $('#velo').onclick = cerrarCajon; $('#cajon-x').onclick = cerrarCajon;
 
   $('#main').addEventListener('click', e => {
     const t = e.target;
     const cb = t.closest('[data-cb]'); if (cb) { const [c, b] = cb.dataset.cb.split('|'); const rs = S.R.recs.filter(r => r.p.corte === +c && r.b === b); const ct = CORTES.find(x => x.id === +c); abrirCajon(`${BQ[b].n}`, `${ct.n} · ${ct.hora} h`, kpisMini(agregar(rs)) + `<h4>Por sede</h4>` + tablaSedesMini(rs)); return; }
     const bq = t.closest('[data-b]'); if (bq) { const b = bq.dataset.b; const rs = S.R.recs.filter(r => r.b === b); abrirCajon(BQ[b].n, 'Detalle por turno y sede', kpisMini(agregar(rs)) + `<h4>Por turno</h4>` + tablaCortes(rs) + `<h4>Por sede</h4>` + tablaSedesMini(rs)); return; }
+    const iv = t.closest('[data-ver]'); if (iv) { abrirPres(iv.dataset.ver); return; }
+    const ip = t.closest('[data-pdf]'); if (ip) { const m = ip.dataset.pdf; lams = m === 'informe' ? construirInforme() : construirLaminas(m); pdfPres(); return; }
+    const iw = t.closest('[data-wa]'); if (iw) { compartir(textoInforme(iw.dataset.wa)); return; }
+    const sb = t.closest('[data-sb]'); if (sb) { sedesF.b = sb.dataset.sb; pintarSedes(); return; }
+    if (t.closest('[data-sf-limpiar]')) { sedesF = { b: '', c: '', a: '' }; pintarSedes(); return; }
     const sm = t.closest('[data-sm]'); if (sm) { sedesModo = sm.dataset.sm; sedesOrden = { k: 'acrP', asc: false }; pintarSedes(); return; }
     const or = t.closest('[data-ord]'); if (or) { const k = or.dataset.ord; sedesOrden = { k, asc: sedesOrden.k === k ? !sedesOrden.asc : k === 'nom' || k === 'alc' }; pintarSedes(); return; }
     const sd = t.closest('[data-sede]'); if (sd) { fichaSede(sd.dataset.sede); return; }
@@ -876,6 +948,7 @@ function eventos() {
     const al = t.closest('[data-al]'); if (al) { alFiltro = al.dataset.al; pintarAlertas(); return; }
     const fo = t.closest('[data-folio]'); if (fo) { fichaFolio(fo.dataset.folio); return; }
   });
+  $('#main').addEventListener('change', e => { const s = e.target.closest('[data-sf]'); if (s) { sedesF[s.dataset.sf] = s.value; pintarSedes(); } });
   $('#main').addEventListener('input', e => { if (e.target.id === 'q-sede') { sedesBusca = e.target.value; const pos = e.target.selectionStart; pintarSedes(); const i = $('#q-sede'); i.focus(); i.setSelectionRange(pos, pos); } });
   $('#cortes').addEventListener('click', e => {
     const c = e.target.closest('[data-corte]'); if (!c || !S.socio) return; const ct = CORTES.find(x => x.id === +c.dataset.corte);
