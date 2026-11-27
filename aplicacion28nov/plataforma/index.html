@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#20241f">
+<link rel="icon" href="data:,">
+<title>Parcialidades SABER-SECTEI · Seguimiento 28 nov 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Oswald:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-2z"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-live" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+    <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.3.2 4 1.8 4.5 4.6"/></symbol>
+    <symbol id="i-items" viewBox="0 0 24 24"><path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h7M10 18h9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17v.4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <!-- ================= CABECERA / SALA DE CONTROL ================= -->
+  <header class="cabecera">
+    <div class="cab-fila">
+      <div class="marca">
+        <div class="franja"><span style="background:var(--rojo)"></span><span style="background:var(--arena)"></span><span style="background:var(--verde)"></span></div>
+        <div>
+          <div class="marca-t">Parcialidades SABER-SECTEI</div>
+          <div class="marca-s">Seguimiento de la jornada de aplicación · sábado 28 de noviembre de 2026 · resultados preliminares</div>
+        </div>
+      </div>
+      <div class="cab-acciones">
+        <div class="estado" id="estado" data-tip=""><span class="pulso"></span><span id="estado-txt">Conectando…</span></div>
+        <button class="ib" id="b-sync" data-tip="Actualizar ahora"><svg><use href="#i-sync"/></svg></button>
+        <button class="ib" id="b-parte" data-tip="Enviar parte del corte por WhatsApp"><svg><use href="#i-wa"/></svg></button>
+        <button class="ib" id="b-csv" data-tip="Descargar resultados (Excel/CSV)"><svg><use href="#i-down"/></svg></button>
+        <button class="ib ib-prim" id="b-pres" data-tip="Generar presentación con análisis"><svg><use href="#i-slides"/></svg></button>
+      </div>
+    </div>
+    <div class="cortes" id="cortes"></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-v="vivo" class="on"><svg><use href="#i-live"/></svg><span>En vivo</span></button>
+    <button data-v="bloques"><svg><use href="#i-blocks"/></svg><span>Bloques</span></button>
+    <button data-v="sedes"><svg><use href="#i-pin"/></svg><span>Sedes</span></button>
+    <button data-v="perfil"><svg><use href="#i-people"/></svg><span>Perfil</span></button>
+    <button data-v="reactivos"><svg><use href="#i-items"/></svg><span>Reactivos</span></button>
+    <button data-v="alertas"><svg><use href="#i-alert"/></svg><span>Alertas</span><b class="badge" id="badge-al"></b></button>
+  </nav>
+
+  <main class="main" id="main">
+    <section class="vista on" id="v-vivo"></section>
+    <section class="vista" id="v-bloques"></section>
+    <section class="vista" id="v-sedes"></section>
+    <section class="vista" id="v-perfil"></section>
+    <section class="vista" id="v-reactivos"></section>
+    <section class="vista" id="v-alertas"></section>
+  </main>
+  <footer class="pie">Resultados preliminares calculados desde las exportaciones de Moodle. Acredita quien obtiene al menos el 60% de aciertos del bloque (calificación ≥ 6.0). Los casos con varios intentos se califican con el máximo por reactivo y quedan en revisión hasta validar la incidencia.</footer>
+</div>
+
+<!-- panel de detalle -->
+<div class="velo" id="velo"></div>
+<aside class="cajon" id="cajon" aria-hidden="true">
+  <div class="cajon-cab"><div id="cajon-t"></div><div class="cajon-acc" id="cajon-acc"></div><button class="ib" id="cajon-x" data-tip="Cerrar"><svg><use href="#i-x"/></svg></button></div>
+  <div class="cajon-cuerpo" id="cajon-c"></div>
+</aside>
+
+<!-- presentación -->
+<div class="pres" id="pres" aria-hidden="true">
+  <div class="pres-barra">
+    <div class="pres-t">Presentación de resultados <span id="pres-n"></span></div>
+    <div class="pres-acc">
+      <button class="ib ib-osc" id="p-wa" data-tip="Compartir por WhatsApp"><svg><use href="#i-wa"/></svg></button>
+      <button class="ib ib-osc" id="p-pdf" data-tip="Guardar como PDF"><svg><use href="#i-pdf"/></svg></button>
+      <button class="ib ib-osc" id="p-x" data-tip="Cerrar"><svg><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="pres-escena" id="pres-escena"><div class="pres-pista" id="pres-pista"></div></div>
+  <button class="pres-nav izq" id="p-prev" aria-label="Anterior"><svg><use href="#i-left"/></svg></button>
+  <button class="pres-nav der" id="p-next" aria-label="Siguiente"><svg><use href="#i-right"/></svg></button>
+  <div class="pres-puntos" id="pres-puntos"></div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="aviso" id="aviso"></div>
+<div id="imprimir"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

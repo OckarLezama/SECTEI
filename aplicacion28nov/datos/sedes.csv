@@ -1,0 +1,282 @@
+codigo,nombre
+001_NT_GAM,Richard Wagner
+002_NT_AZC,Xalli
+003_PT_AOB,La Araña
+004_PT_AOB,El Capulín
+005_PT_AOB,Jalalpa Tepito
+006_PT_CUM,San Pablo Chimalpa
+007_NT_GAM,Benita Galeana
+008_NT_GAM,Tlalpexco
+009_CO_IZT,José Martí
+010_CO_IZT,Agrícola Pantitlán
+011_IZ_IZP,Acahualtepec
+012_IZ_IZP,Gabriela Mistral
+013_CO_CUH,Frida Kahlo
+014_CO_CUH,Jacobo Árbenz
+015_SU_TLH,Rosario Castellanos
+016_SU_TLH,García Lorca - Zapotitla
+017_SP_MAC,Huayatla
+018_CO_CUH,Atlampa
+019_IZ_IZP,Cooperemos Pueblo
+020_IZ_IZP,Central de Abasto
+021_SP_COY,Emiliano Zapata
+022_SP_COY,Jose de Molina
+023_SU_MIA,San Salvador Cuauhtenco
+024_PT_AOB,Belén de las Flores
+025_SU_XOC,San Gregorio Atlapulco
+026_IZ_IZP,Facundo Cabral
+027_IZ_IZP,Cerro de la Estrella
+028_SU_XOC,San Lucas Xochimanca
+029_SU_XOC,Santa Cecilia
+030_SU_XOC,Santiago Tepalcatlalpan
+031_CO_IZT,Paquita Calvo Zapata
+032_SU_XOC,San Francisco Tlalnepantla
+033_SU_XOC,Santiago Tulyehualco
+034_CO_CUH,Zona Rosa
+036_NT_AZC,San Miguel Amantla
+037_PT_MIH,Caneguín-Elvia Carillo Puerto
+038_SP_TLP,Ecoguardas
+039_SP_TLP,Tizimín
+040_PT_AOB,Santa Fe
+042_PT_AOB,Isidro Fabela
+043_PT_AOB,"Árbol del Conocimiento Bertha ""La Chaneca"" Maldonado"
+044_PT_AOB,Lomas de la Era
+045_SU_TLH,Paulo Freiré
+046_SP_COY,Villa Panamericana
+047_SP_COY,Jesus Maldonado
+048_NT_AZC,San Pedro Xalpa
+049_SU_MIA,Xaltipac
+050_CO_IZT,La Fortaleza
+051_IZ_IZP,Palmitas
+052_IZ_IZP,San Miguel Teotongo
+053_IZ_IZP,Renovación
+054_CO_BEJ,Municipio Libre
+055_NT_GAM,Centenario
+056_CO_CUH,Glorieta de los Insurgentes
+057_SU_MIA,San Pedro Atocpan
+058_SU_MIA,San Bartolomé Xicomulco
+059_CO_IZT,Rojo Gómez
+060_SU_XOC,16 de Septiembre
+061_NT_AZC,La Naranja
+062_NT_AZC,Xochinahuac
+063_PT_AOB,Presidentes
+064_IZ_IZP,Nogal
+065_IZ_IZP,Tetecón
+066_IZ_IZP,Villa Cid
+067_PT_AOB,Santa Lucía
+068_IZ_IZP,Yautlica
+069_NT_GAM,100 Metros
+070_SU_TLH,Mixquic
+071_CO_CUH,Enrique Calderón Alzati
+072_IZ_IZP,Progreso Sur
+073_CO_VCA,Avenida del Taller
+074_IZ_IZP,Escuadrón 201
+075_IZ_IZP,Santa Cruz Meyehualco
+076_IZ_IZP,Purísima
+077_IZ_IZP,Cerro Azul
+078_PT_CUM,Benito Juárez García
+079_SP_COY,Santa Ana
+080_SP_TLP,Cuchilla de Padierna
+081_SP_MAC,La Malinche
+082_SP_MAC,Parcela
+083_SU_XOC,San Luis Tlaxialtemalco
+084_SP_COY,El Reloj
+085_SU_TLH,Miguel Hidalgo
+086_SU_TLH,Murciélago
+087_CO_CUH,Boleo
+088_IZ_IZP,Emilio Rosas
+089_CO_VCA,Fray Servando
+090_PT_MIH,Rosario Ibarra
+091_IZ_IZP,Adela Salazar
+092_NT_GAM,Ejidos San Juan de Aragón
+093_CO_CUH,Chabacano
+094_CO_VCA,Viaducto
+095_NT_AZC,Coltongo
+096_SP_COY,Taxqueña
+097_NT_GAM,Nueva Atzacoalco
+098_SP_TLP,La Joya
+099_CO_CUH,San Francisco Tultenco
+100_IZ_IZP,Constitución de 1917
+101_SP_COY,La Escuelita
+102_NT_AZC,Pro Hogar
+104_PT_AOB,Barrio Norte
+105_PT_AOB,Olivar del Conde
+106_SP_COY,Topiltzin
+107_NT_GAM,Magdalena de las Salinas
+108_PT_AOB,Chamontoya
+109_PT_CUM,Zentlapatl
+110_SU_TLH,Tlaltenco
+111_NT_GAM,Puerto Mazatlán
+112_IZ_IZP,Tepalcates
+113_NT_GAM,La Muela
+114_IZ_IZP,Casa del Pueblo
+115_IZ_IZP,Bambu
+116_NT_GAM,El Vivero
+117_CO_CUH,Rockdrigo González
+118_CO_CUH,La Equidad
+119_PT_AOB,Las Águilas
+120_CO_BEJ,Carlos Monsiváis
+121_PT_AOB,Gómez Farías
+122_CO_IZT,Iztaccíhuatl
+123_CO_VCA,Candelaria
+124_IZ_IZP,Carlota Botey
+125_CO_IZT,Los Martires del 10 de Junio
+126_SU_TLH,San Juan Ixtayopan
+127_PT_AOB,Río San Borja
+128_CO_BEJ,8 de Agosto
+129_SP_COY,Francisco J. Múgica
+130_PT_AOB,Martha Pérez Bejarano
+131_CO_CUH,Benito Juárez y el Liberalismo Mexicano
+132_CO_CUH,Mariano Abasolo
+133_CO_CUH,Sepi
+134_NT_GAM,Ali Chumacero
+135_NT_GAM,Vasco de Quiroga
+136_NT_GAM,San Felipe de Jesús
+137_CO_IZT,Tezontle
+138_IZ_IZP,El Molino Tezonco
+139_IZ_IZP,Ixtlahuacán
+140_IZ_IZP,República Federal
+141_IZ_IZP,Tierra y Libertad
+142_IZ_IZP,Valle de Luces
+143_PT_MIH,Tlacopan
+144_SU_TLH,Ana Bolena
+145_SU_TLH,Cocodrilo
+146_SU_TLH,Nopalera
+147_SP_TLP,Belvedere
+148_SP_TLP,Bosques
+149_SP_TLP,Chichicaspatl I
+150_SP_TLP,Topilejo
+151_CO_VCA,Adolfo López Mateos
+152_CO_VCA,Pelón Osuna
+153_SU_XOC,Acuexcomatl
+154_SU_XOC,Ahualapa
+155_SU_XOC,Dolores Olmedo
+156_NT_AZC,Faro Azcapotzalco
+157_NT_AZC,Las Salinas
+158_PT_CUM,Contadero
+160_NT_GAM,Compositores Mexicanos
+161_NT_GAM,Cuchilla del Tesoro
+162_NT_GAM,Estrella
+163_NT_GAM,Gertrudis Sánchez
+164_NT_GAM,Raúl Álvarez Garín
+165_NT_GAM,Héroes de Cerro Prieto
+167_NT_GAM,Revolución
+168_NT_GAM,Aragón VI
+169_NT_GAM,Aragón VII
+170_NT_GAM,Tablas de San Agustín
+171_NT_GAM,Tokio
+172_NT_GAM,Tres Estrellas
+173_IZ_IZP,El Molino
+174_IZ_IZP,Parque Patolli
+175_IZ_IZP,Plaza de los Jóvenes
+176_IZ_IZP,Reforma Política
+177_PT_MIH,Casa Amarilla
+178_PT_MIH,Othón Salazar
+179_SU_MIA,San Pablo Oztotepec
+180_SU_MIA,San Jerónimo Miacatlan
+181_SU_MIA,San Juan Tepenahuac
+184_SP_TLP,San Miguel
+185_CO_IZT,Santa Anita
+186_CO_VCA,Parque Velódromo
+187_SU_XOC,San Lorenzo Atemoaya
+188_PT_AOB,Plateros I-Eduardo del Rio “Rius”
+189_PT_AOB,La Comuna Salvador Allende
+190_PT_AOB,Lomas de Becerra
+192_NT_AZC,Rini Templeton
+193_NT_AZC,Virgilio Caballero
+194_NT_AZC,Tepantongo
+195_CO_BEJ,Antonio Helguera
+197_CO_CUH,Evangelina Corona
+198_NT_GAM,Ampliación Providencia
+199_NT_GAM,Bosque de Aragón
+201_NT_GAM,Castillo Chico
+202_NT_GAM,Girasol
+203_NT_GAM,Tixtla
+204_NT_GAM,Ixhuatepec
+205_NT_GAM,Malacates
+206_NT_GAM,Martín Carrera
+207_NT_GAM,Salvador Díaz Mirón
+208_NT_GAM,Aragón II
+209_NT_GAM,Santa María Ticomán
+210_NT_GAM,Progreso Nacional
+211_NT_GAM,Providencia
+212_NT_GAM,Villa de Aragón
+213_CO_IZT,"Fernanda ""La Chata"" Campa"
+214_CO_IZT,Jardines Tecma
+215_IZ_IZP,Apatlaco
+216_IZ_IZP,Santa María Aztahuacán II
+217_IZ_IZP,Leyes de Reforma III Sección 2
+218_IZ_IZP,Calmecac
+219_IZ_IZP,Ernesto Che Guevara
+220_IZ_IZP,Santa María Tomatlán
+221_IZ_IZP,Parque Nacional
+222_IZ_IZP,Guelatao
+223_IZ_IZP,La Comuna Iztapalapa
+224_IZ_IZP,Lomas de la Estancia
+225_IZ_IZP,Eduardo Galeano
+226_IZ_IZP,San Andrés Tetepilco
+227_IZ_IZP,San Lorenzo Tezonco
+228_IZ_IZP,Ursulo Galvan
+229_SP_MAC,Magdalena Atlitic
+230_SP_MAC,Demetrio Vallejo
+231_SP_MAC,La Higuera
+232_SP_MAC,Juventino Rosas
+234_SU_MIA,San Lorenzo Tlacoyucan
+235_SU_TLH,Quetzalcóatl
+236_SU_TLH,San Nicolás Tetelco
+237_SU_TLH,Santa Catarina Yecahuizotl
+238_SU_TLH,Selene
+239_SU_TLH,Tierra Blanca
+240_SP_TLP,Metropolitana
+241_SP_TLP,Amparo Ochoa
+242_SP_TLP,Dif Miguel Hidalgo
+243_SP_TLP,Pepe Berberan
+244_SP_TLP,Cristina Pacheco
+245_SP_TLP,Lomas de Cuilotepec
+246_SP_TLP,Tepeximilpa
+248_CO_VCA,Felipe Ángeles
+249_CO_VCA,20 de Noviembre
+250_CO_VCA,Copil
+251_SU_XOC,Muyuguarda
+252_SU_XOC,Bodoquepa
+253_SU_XOC,Ricardo Flores Magón
+254_SU_XOC,San Andrés Ahuayucan
+255_SU_XOC,San Marcos
+256_IZ_IZP,Vivero Nezahualcóyotl
+257_SU_XOC,Santa Cruz Xochitepec
+258_PT_AOB,Piloto
+259_PT_AOB,Miguel Gaona Armenta
+260_NT_AZC,El Rosario
+261_SP_COY,Carmen Serdán
+262_SP_COY,Enrique Dussel
+263_CO_CUH,Ximena Guzmán
+264_NT_GAM,Candelaria Ticomán
+265_NT_GAM,Chalma de Guadalupe
+266_IZ_IZP,Ejercito de Oriente
+267_IZ_IZP,Parque Cuitláhuac
+268_IZ_IZP,Ejército Constitucionalista
+269_IZ_IZP,José Revueltas
+270_IZ_IZP,San Juan Joya
+271_IZ_IZP,Vicente Guerrero
+272_IZ_IZP,Zacatepec
+275_SU_TLH,San José
+277_SP_TLP,David Cervantes
+278_CO_VCA,Rita Guerrero
+279_CO_VCA,Tepito Morelos
+282_PT_AOB,Santa Rosa
+283_SP_COY,Jaime Avilés
+284_NT_GAM,Ramon Corona
+286_IZ_IZP,Central de Abasto II
+287_IZ_IZP,Álvaro Obregón
+288_IZ_IZP,Yancuic
+289_PT_MIH,Tacubaya- Nahui Ollin
+290_SP_TLP,San Nicolás II
+291_PT_CUM,Cuajimalpa
+292_PT_AOB,José Saramago
+293_PT_AOB,Toltecas -José Zamarripa
+294_PT_AOB,El Bosque
+296_NT_GAM,San Felipe de Jesús II
+297_IZ_IZP,Marcelino Buendía
+300_SU_TLH,Jaime Torres Bodet
+301_CO_IZT,Tláloc
+304_SP_COY,El Parian
