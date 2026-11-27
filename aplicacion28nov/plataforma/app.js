@@ -252,6 +252,7 @@ async function cargar(manual) {
         catch (e) { console.error(e); nuevos.set(x.name, { sha: x.sha, tipo: '—', error: 'Error al leer: ' + e.message }); }
       });
       S.archivos = new Map([...nuevos.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+      if (DEMO && S.socio) generarDemo();
       calcular(); pintar();
       if (manual || S.actualizado) avisa('Datos actualizados');
     } else if (manual) avisa('Sin archivos nuevos');
@@ -366,10 +367,11 @@ function reactivos(b) {
    3. PINTADO
    ===================================================================== */
 function pintarEstado() {
+  document.body.classList.toggle('demo', !!DEMO);
   const e = $('#estado'), t = $('#estado-txt');
   e.classList.toggle('ok', !S.error && !!S.actualizado); e.classList.toggle('err', !!S.error);
   const nA = [...S.archivos.values()].length;
-  t.textContent = S.error ? 'Sin conexión · reintentando' : S.actualizado ? `Actualizado ${hora(S.actualizado)} · ${nA} archivos` : 'Conectando…';
+  t.textContent = DEMO ? `Demostración · ${DEMO} cortes simulados` : S.error ? 'Sin conexión · reintentando' : S.actualizado ? `Actualizado ${hora(S.actualizado)} · ${nA} archivos` : 'Conectando…';
   e.dataset.tip = S.error ? `<div class="tt">No se pudo consultar GitHub</div>${esc(S.error)}` :
     `<div class="tt">En vivo</div>La plataforma revisa la carpeta <b>${CFG.dir}</b> del repositorio cada ${Math.round(CFG.poll / 60000 * 10) / 10} min y recalcula todo cuando hay archivos nuevos.`;
 }
@@ -425,12 +427,10 @@ function pintarVivo() {
       <div class="h-dato"><div class="ceja">Promedio</div><span class="cifra">${T.prom == null ? '—' : f1(T.prom)}</span><span>calificación de 0 a 10</span></div>
       <div class="h-dato"><div class="ceja">En revisión</div><span class="cifra" data-n="${rev}">${fmt(rev)}</span><span>con varios intentos</span></div>
     </div></div>`;
-  const _kpisViejos = `<div class="sec"><div class="kpis">
-    ${kpi('Aspirantes convocados', fmt(P.total), `${fmt(P.alguno)} ya presentaron al menos un bloque`, C.arena, pc(P.alguno, P.total), `<div class='tt'>Aspirantes convocados</div>Personas en la base sociodemográfica. Cada una presenta de 1 a 4 bloques.`)}
-    ${kpi('Evaluaciones presentadas', fmt(T.pres), `de ${fmt(T.asig)} programadas para el día`, C.verde, pc(T.pres, T.asig), `<div class='tt'>Evaluaciones</div>Una evaluación es un bloque que una persona tiene asignado. Hoy se programaron <b>${fmt(T.asig)}</b>.`)}
-    ${kpi('Asistencia', fp(T.asis), T.venc ? `${fmt(T.aus)} no se presentaron` : 'Aún sin cortes recibidos', colorPct(T.asis), T.asis, `<div class='tt'>Cómo se calcula</div>Evaluaciones presentadas entre evaluaciones de cortes ya recibidos. Si la persona inició el intento cuenta como presentada aunque no haya contestado. Los cortes pendientes no cuentan.`)}
-    ${kpi('Acreditación', fp(T.acrP), T.pres ? `${fmt(T.acr)} evaluaciones con 6.0 o más` : 'Sin resultados aún', colorPct(T.acrP), T.acrP, `<div class='tt'>Cómo se calcula</div>Evaluaciones con al menos 60% de aciertos entre evaluaciones presentadas. Se compara por número de aciertos para evitar errores de redondeo.`)}
-  </div></div>`;
+  h += `<div class="rejilla-2 sec">
+    <div class="panel"><div class="sec-cab"><div><div class="sec-t">Curva de avance ${metodo("<div class='tt'>Lectura</div>Línea arena: evaluaciones que se esperan acumuladas al cierre de cada corte. Verde: las que se presentaron. Verde oscuro: las que acreditaron. La distancia entre arena y verde es la inasistencia acumulada.")}</div><div class="sec-d">Evaluaciones acumuladas a lo largo de la jornada</div></div></div>${curvaAvance()}</div>
+    <div class="panel"><div class="sec-cab"><div><div class="sec-t">Avance por corte</div><div class="sec-d">Composición de las evaluaciones de cada turno · el número es la asistencia</div></div></div>${barrasCortes()}</div>
+  </div>`;
   // matriz corte × bloque
   const bAct = BLOQUES.filter(b => CORTES.some(c => R.espCB[c.id + '|' + b.k]));
   h += `<div class="sec panel"><div class="sec-cab"><div><div class="sec-t">Control de cortes ${metodo("<div class='tt'>Tablero de control</div>Cada celda es un bloque en un turno. Se marca como recibido en cuanto llega el archivo de Moodle con intentos de ese turno. El número grande es cuántos se presentaron y abajo cuántos se esperaban. El relleno verde muestra la asistencia.")}</div><div class="sec-d">Se llena solo conforme se suben los archivos a GitHub</div></div></div>
@@ -600,6 +600,79 @@ function imprimirFicha(t, s, html) {
   document.body.classList.add('imp-ficha'); setTimeout(() => { window.print(); document.body.classList.remove('imp-ficha'); }, 80);
 }
 
+/* ---------- modo demostración (datos simulados en memoria, nunca se publican) ---------- */
+const DEMO = (() => { const v = new URLSearchParams(location.search).get('demo'); return v == null ? 0 : Math.min(6, Math.max(1, parseInt(v) || 4)); })();
+function generarDemo() {
+  let s = 20261128; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const nor = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
+  const dif = { PM: .52, CH: .64, PFH: .66, LCI: .62, CNET: .60, CS: .63, CD: .68 };
+  for (const p of S.socio.values()) {
+    if (!p.corte || p.corte > DEMO) continue;
+    const beca = p.v.tiene_beca_pilares === 'Sí', hab = nor() * .13;
+    for (const b of p.asig) {
+      if (rnd() < (beca ? .08 : .2)) continue;
+      const n = REACTIVOS_ESPERADOS[b], k = rnd() < .02 ? 2 : 1;
+      const dj = Array.from({ length: n }, (_, j) => ((j * 37 + b.length * 11) % 17) / 17 * .5 - .25);
+      for (let a = 0; a < k; a++) {
+        const it = new Int8Array(n), vacio = rnd() < .03;
+        for (let j = 0; j < n; j++) it[j] = vacio ? -1 : rnd() < Math.min(.97, Math.max(.03, dif[b] + hab + dj[j])) ? 1 : 0;
+        const t0s = `28 de noviembre de 2026  ${String(7 + p.corte * 2).padStart(2, '0')}:${10 + a * 20}`;
+        S.intentos.set(p.f + '|' + b + '|' + t0s, { f: p.f, b, t0: fechaMoodle(t0s), t0s, est: 'Finalizado', dur: '1 hora', g: NaN, it, fuente: 'demostración' });
+      }
+      S.pistaCorte.add(p.corte + '|' + b);
+    }
+  }
+}
+
+/* ---------- gráficas del seguimiento ---------- */
+function serieCortes() {
+  const R = S.R; let ae = 0, ap = 0, aa = 0;
+  return CORTES.map(c => {
+    const a = agregar(R.recs.filter(r => r.p.corte === c.id)), rec = BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k));
+    ae += a.asig; if (rec) { ap += a.pres; aa += a.acr; }
+    return { c, a, rec, ae, ap: rec ? ap : null, aa: rec ? aa : null };
+  });
+}
+function curvaAvance() {
+  const D = serieCortes(), W = 640, H = 250, L = 56, Rr = 14, Tp = 16, B = 40, mx = D[D.length - 1].ae || 1;
+  const x = i => L + i * (W - L - Rr) / (D.length - 1), y = v => Tp + (1 - v / mx) * (H - Tp - B);
+  const ok = D.filter(d => d.ap != null), path = (k) => ok.map((d, i) => `${i ? 'L' : 'M'}${x(D.indexOf(d))},${y(d[k])}`).join('');
+  const area = ok.length ? `${path('ap')}L${x(D.indexOf(ok[ok.length - 1]))},${y(0)}L${x(D.indexOf(ok[0]))},${y(0)}Z` : '';
+  const ticks = [0, .25, .5, .75, 1].map(t => Math.round(mx * t));
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - Rr}" y1="${y(t)}" y2="${y(t)}" class="g-rej"/><text x="${L - 8}" y="${y(t) + 4}" class="g-eje" text-anchor="end">${fmt(t)}</text>`).join('')}
+    <path d="${D.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d.ae)}`).join('')}" class="g-esp"/>
+    ${area ? `<path d="${area}" class="g-area"/><path d="${path('ap')}" class="g-pres"/><path d="${path('aa')}" class="g-acr"/>` : ''}
+    ${D.map((d, i) => `<text x="${x(i)}" y="${H - 14}" class="g-eje" text-anchor="middle">${d.c.hora}</text>
+      <circle cx="${x(i)}" cy="${y(d.ae)}" r="3.2" class="g-pe"/>${d.ap != null ? `<circle cx="${x(i)}" cy="${y(d.ap)}" r="4.5" class="g-pp"/><circle cx="${x(i)}" cy="${y(d.aa)}" r="3.5" class="g-pa"/>` : ''}
+      <rect class="g-hit" x="${x(i) - 22}" y="${Tp}" width="44" height="${H - Tp - B}" data-tip="<div class='tt'>Corte ${d.c.id} · ${d.c.hora} h</div>Esperadas acumuladas <b>${fmt(d.ae)}</b>${d.ap != null ? `<br>Presentadas acumuladas <b>${fmt(d.ap)}</b><br>Acreditadas acumuladas <b>${fmt(d.aa)}</b>` : '<br>Pendiente'}"/>`).join('')}
+  </svg>
+  <div class="leyenda"><span><i style="background:${C.arena}"></i>Esperadas (acumulado)</span><span><i style="background:${C.verde}"></i>Presentadas</span><span><i style="background:${C.verdeD}"></i>Acreditadas</span></div>`;
+}
+function barrasCortes() {
+  const D = serieCortes();
+  return `<div class="av">${D.map(d => { const a = d.a, t = a.asig || 1; return `<div class="av-f" data-corte="${d.c.id}" data-tip="<div class='tt'>${d.c.hora} h · ${esc(d.c.n)}</div>${d.rec ? `Presentaron <b>${fmt(a.pres)}</b> · no se presentaron <b>${fmt(a.aus)}</b><br>Acreditan <b>${fmt(a.acr)}</b> (${fp(a.acrP)})` : `Pendiente · se esperan <b>${fmt(a.asig)}</b>`}">
+     <div class="av-l"><b>${d.c.hora}</b><span>${esc(d.c.n)}</span></div>
+     <div class="av-b">${d.rec ? `<i style="width:${a.acr / t * 100}%;background:${C.verdeD}"></i><i style="width:${(a.pres - a.acr) / t * 100}%;background:${C.verde}"></i><i style="width:${a.aus / t * 100}%;background:${C.rojo}"></i>` : ''}<i style="width:${a.pend / t * 100}%;background:transparent"></i></div>
+     <div class="av-n">${d.rec ? fp(a.asis, 0) : '<span>pend.</span>'}</div></div>`; }).join('')}</div>
+   <div class="leyenda"><span><i style="background:${C.verdeD}"></i>Acreditaron</span><span><i style="background:${C.verde}"></i>Presentaron sin acreditar</span><span><i style="background:${C.rojo}"></i>No se presentaron</span><span><i style="background:var(--crema-2);border:1px solid var(--linea)"></i>Pendiente</span></div>`;
+}
+
+/* ---------- informe de avance (una lámina, para PDF/WhatsApp) ---------- */
+function construirInforme() {
+  const R = S.R, T = R.T, cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k))), ult = cs[cs.length - 1];
+  const porB = agruparPor(R.recs, r => r.b), rev = R.alertas.filter(a => a.tipo === 'revision').length, na = R.alertas.filter(a => a.tipo === 'noasig').length;
+  const titulo = !cs.length ? 'Informe de avance: aún sin cortes recibidos' : cs.length === 6 ? 'Informe de cierre de la jornada' : `Informe de avance al corte de las ${ult.hora} h`;
+  const D = serieCortes();
+  const cuerpo = `<div class="inf">
+    <div class="inf-k">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)}`], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones`], ['Promedio', f1(T.prom), 'de 0 a 10'], ['Cortes', `${cs.length}/6`, cs.length === 6 ? 'jornada concluida' : 'recibidos']].map(k => `<div><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('')}</div>
+    <div class="inf-c"><h5>Asistencia por corte</h5>${D.map(d => `<div class="l-fila"><span>${d.c.hora} h<small>${esc(d.c.n)}</small></span><div class="mini"><i style="width:${d.rec ? d.a.asis : 0}%;background:${C.verde}"></i></div><b>${d.rec ? fp(d.a.asis, 0) : '—'}</b></div>`).join('')}</div>
+    <div class="inf-c"><h5>Acreditación por bloque</h5>${BLOQUES.map(b => { const a = agregar(porB.get(b.k) || []); return `<div class="l-fila"><span>${b.k}<small>${fmt(a.pres)} pres.</small></span><div class="mini"><i style="width:${a.acrP || 0}%;background:${colorPct(a.acrP)}"></i></div><b>${a.pres ? fp(a.acrP, 0) : '—'}</b></div>`; }).join('')}</div>
+  </div>
+  <div class="inf-pie">${rev || na ? `En revisión: ${fmt(rev)} evaluaciones con varios intentos${na ? ` · ${fmt(na)} intentos en bloques no asignados` : ''}. ` : ''}Cifras preliminares; cambian con cada corte.</div>`;
+  return [lamina('l-inf', `Informe de avance · ${hora(new Date())} h`, titulo, '', cuerpo, 1)];
+}
+
 /* =====================================================================
    4. PARTE DE CORTE, PRESENTACIÓN Y DESCARGA
    ===================================================================== */
@@ -655,7 +728,7 @@ function construirLaminas() {
   const bl = BLOQUES.map(b => ({ b, a: agregar(porB.get(b.k) || []) })).filter(x => x.a.pres > 0);
   const L = []; let n = 0; const sig = () => ++n;
   const hoy = `Con información de ${cs.length} de 6 cortes · actualizado a las ${hora(S.actualizado || new Date())} h`;
-  L.push(lamina('l-port', 'SECTEI · Ciudad de México', 'Parcialidades SABER-SECTEI 2026: resultados de la jornada', `Aplicación del sábado 28 de noviembre. ${hoy}.`, '', sig()));
+  L.push(lamina('l-port', cs.length === 6 ? 'SECTEI · Análisis final' : 'SECTEI · Análisis preliminar', cs.length === 6 ? 'Parcialidades SABER-SECTEI 2026: análisis final de la jornada' : 'Parcialidades SABER-SECTEI 2026: análisis preliminar', `Aplicación del sábado 28 de noviembre. ${hoy}.${cs.length < 6 ? ' Las cifras cambiarán al recibir los cortes pendientes.' : ''}`, '', sig()));
   if (!T.pres) { L.push(lamina('', 'Estado', 'Todavía no hay resultados', 'La presentación se completa sola conforme se suben los archivos de cada corte.', '', sig())); return L; }
 
   /* ---------------- PARTE 1 · RESULTADOS ---------------- */
@@ -727,10 +800,11 @@ function verLam(i) {
   $('#pres-n').textContent = `${lamIx + 1} / ${lams.length}`;
   $('#pres').style.setProperty('--prog', ((lamIx + 1) / lams.length * 100) + '%');
 }
-function abrirPres() {
+function abrirPres(modo) {
   $('#tip').classList.remove('ver');
   if (!S.socio) return avisa('Primero se necesita la base sociodemográfica');
-  lams = construirLaminas(); $('#pres-pista').innerHTML = lams.join('');
+  lams = modo === 'informe' ? construirInforme() : construirLaminas();
+  $('.pres-t').firstChild.textContent = modo === 'informe' ? 'Informe de avance ' : (CORTES.every(c => BLOQUES.some(b => S.R.recibido.has(c.id + '|' + b.k))) ? 'Análisis final ' : 'Análisis preliminar '); $('#pres-pista').innerHTML = lams.join('');
   $('#pres').classList.add('ver'); $('#pres').setAttribute('aria-hidden', 'false');
   escalar(); verLam(0);
 }
@@ -778,7 +852,7 @@ function eventos() {
   $('#b-sync').onclick = () => cargar(true);
   $('#b-csv').onclick = descargarCSV;
   $('#b-parte').onclick = () => S.socio ? compartir(textoParte()) : avisa('Aún no hay datos');
-  $('#b-pres').onclick = abrirPres;
+  $('#b-pres').onclick = () => abrirPres('analisis'); $('#b-inf').onclick = () => abrirPres('informe');
   $('#p-x').onclick = cerrarPres; $('#p-pdf').onclick = pdfPres; $('#p-wa').onclick = () => compartir(textoParte());
   $('#p-prev').onclick = () => verLam(lamIx - 1); $('#p-next').onclick = () => verLam(lamIx + 1);
   $('#pres-puntos').onclick = e => { const i = e.target.dataset.l; if (i != null) verLam(+i); };
