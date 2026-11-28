@@ -134,6 +134,7 @@ svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;st
 .celda.vacia{background:transparent;cursor:default;border:1px dashed var(--linea)}
 .celda.vacia:hover{transform:none;box-shadow:none}
 .celda.pend .cv{color:var(--tinta-3)}
+.celda.proc{background:var(--arena-bg);box-shadow:inset 0 -3px 0 var(--arena)}
 .celda.rec{box-shadow:inset 0 -3px 0 var(--verde)}
 .celda .ok{position:absolute;top:.3rem;right:.35rem;width:.8rem;height:.8rem;color:var(--verde-d)}
 .leyenda{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.74rem;color:var(--tinta-2);margin-top:.7rem}

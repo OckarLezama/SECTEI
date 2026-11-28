@@ -296,7 +296,7 @@ function calificar(ints, inc) {
 }
 
 function calcular() {
-  const R = { recs: [], extra: [], fuera: new Set(), recibido: new Set(), recT: new Set(), espCB: {}, alertas: [] };
+  const R = { recs: [], extra: [], fuera: new Set(), recibido: new Set(), enProc: new Set(), recT: new Set(), cerr: new Set(), espCB: {}, alertas: [] };
   S.R = R;
   if (!S.socio) return;
   // agrupa intentos
@@ -305,10 +305,15 @@ function calcular() {
     const p = S.socio.get(x.f);
     if (!p) { R.fuera.add(x.f); continue; }
     const k = x.f + '|' + x.b; if (!G.has(k)) G.set(k, []); G.get(k).push(x);
-    if (p.corte) R.recibido.add(p.corte + '|' + x.b);
+    if (p.corte) R.enProc.add(p.corte + '|' + x.b);
     R.recT.add(norm(p.turno) + '|' + x.b);
   }
-  S.pistaCorte.forEach(k => { R.recibido.add(k); const [c, b] = k.split('|'); (CORTES.find(x => x.id === +c)?.turnos || []).forEach(t => R.recT.add(t + '|' + b)); });
+  // un corte se da por cerrado cuando los archivos ya traen intentos posteriores a su hora de corte
+  const ts = [...S.intentos.values()].map(x => x.t0).filter(Boolean);
+  R.horaDatos = ts.length ? new Date(Math.max(...ts)) : null;
+  if (R.horaDatos) CORTES.forEach(c => { const [h, m] = c.hora.split(':'); const lim = new Date(R.horaDatos); lim.setHours(+h, +m, 0, 0); if (R.horaDatos >= lim) R.cerr.add(c.id); });
+  S.pistaCorte.forEach(k => { const [c, b] = k.split('|'); R.cerr.add(+c); R.enProc.add(k); (CORTES.find(x => x.id === +c)?.turnos || []).forEach(t => R.recT.add(t + '|' + b)); });
+  R.enProc.forEach(k => { if (R.cerr.has(+k.split('|')[0])) R.recibido.add(k); });
   // esperados por corte y bloque
   for (const p of S.socio.values()) for (const b of p.asig) { const k = p.corte + '|' + b; R.espCB[k] = (R.espCB[k] || 0) + 1; }
   // resultados por evaluación asignada
@@ -323,7 +328,8 @@ function calcular() {
       const fin = ints ? ints.filter(x => !/en curso/i.test(x.est)) : null;
       if (ints && !fin.length) { r = { p, b, est: 'curso', ints: ints.length }; R.alertas.push({ tipo: 'curso', r }); }
       else if (ints) { r = { p, b, est: 'presento', ...calificar(fin, S.incid.get(k)) }; if (r.anulado) r.est = 'anulado'; }
-      else r = { p, b, est: R.recT.has(norm(p.turno) + '|' + b) ? 'ausente' : 'pend' };
+      else r = { p, b, est: R.cerr.has(p.corte) && R.recT.has(norm(p.turno) + '|' + b) ? 'ausente' : 'pend' };
+      r.cerr = R.cerr.has(p.corte);
       R.recs.push(r);
       if (r.est === 'presento' || r.est === 'anulado') {
         if (r.revision) R.alertas.push({ tipo: 'revision', r });
@@ -339,16 +345,18 @@ function calcular() {
 }
 
 function agregar(recs) {
-  const a = { asig: 0, pres: 0, aus: 0, pend: 0, acr: 0, sum: 0, rev: 0, curso: 0 };
+  const a = { asig: 0, pres: 0, aus: 0, pend: 0, acr: 0, sum: 0, rev: 0, curso: 0, presC: 0, proc: 0 };
   for (const r of recs) {
     a.asig++;
+    if ((r.est === 'presento' || r.est === 'curso') && r.cerr) a.presC++;
+    if ((r.est === 'presento' || r.est === 'curso') && !r.cerr) a.proc++;
     if (r.est === 'presento') { a.pres++; a.sum += r.cal; if (r.acr) a.acr++; if (r.revision) a.rev++; }
     else if (r.est === 'ausente') a.aus++;
     else if (r.est === 'curso') a.curso++;
     else if (r.est === 'pend') a.pend++;
   }
-  a.venc = a.pres + a.aus + a.curso;
-  a.asis = pc(a.pres + a.curso, a.venc); a.acrP = pc(a.acr, a.pres); a.prom = a.pres ? a.sum / a.pres : null;
+  a.venc = a.presC + a.aus;
+  a.asis = pc(a.presC, a.venc); a.acrP = pc(a.acr, a.pres); a.prom = a.pres ? a.sum / a.pres : null;
   return a;
 }
 function agruparPor(recs, fn) { const m = new Map(); for (const r of recs) { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; }
@@ -406,7 +414,7 @@ function textoInforme(modo) {
   if (modo === 'informe') return textoParte();
   const R = S.R, T = R.T, cs = CORTES.filter(c => BLOQUES.some(b => R.recibido.has(c.id + '|' + b.k)));
   return [`*${INFORMES[modo].t} · Parcialidades SABER-SECTEI*`, `_${cs.length === 6 ? 'Jornada concluida' : `Preliminar · ${cs.length} de 6 cortes`} · base actualizada ${fechaHora(S.fechaBase)}_`, '',
-    `• Asistencia: *${fp(T.asis)}* (${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones)`, `• Acreditación: *${fp(T.acrP)}* · promedio ${f1(T.prom)}`, '', 'Consulta la presentación completa:', location.href.split('?')[0]].join('\n');
+    `• Asistencia: *${fp(T.asis)}* (${fmt(T.presC)} de ${fmt(T.venc)} evaluaciones)`, `• Acreditación: *${fp(T.acrP)}* · promedio ${f1(T.prom)}`, '', 'Consulta la presentación completa:', location.href.split('?')[0]].join('\n');
 }
 function pintarInformes() {
   const v = $('#v-informes'); if (!S.socio) { v.innerHTML = sinBase(); return; }
@@ -442,11 +450,11 @@ function pintarCortes() {
   const R = S.R; let ult = -1;
   const html = CORTES.map((c, ix) => {
     const bs = BLOQUES.filter(b => R && R.espCB[c.id + '|' + b.k]);
-    const rec = bs.filter(b => R.recibido.has(c.id + '|' + b.k)).length;
+    const rec = bs.filter(b => R.recibido.has(c.id + '|' + b.k)).length, enp = bs.filter(b => R.enProc.has(c.id + '|' + b.k)).length;
     const a = R && S.socio ? agregar(R.recs.filter(r => r.p.corte === c.id)) : null;
-    const cls = !bs.length ? '' : rec === bs.length ? 'completo' : rec ? 'parcial' : '';
-    if (rec) ult = ix;
-    const pie = !R || !S.socio ? 'Sin base' : rec === bs.length && bs.length ? `Recibido · ${fp(a.asis, 0)} asist.` : rec ? `${rec} de ${bs.length} bloques` : `Pendiente · ${fmt(a.asig)} eval.`;
+    const cls = !bs.length ? '' : rec === bs.length ? 'completo' : rec || enp ? 'parcial' : '';
+    if (rec || enp) ult = ix;
+    const pie = !R || !S.socio ? 'Sin base' : rec === bs.length && bs.length ? `Recibido · ${fp(a.asis, 0)} asist.` : rec ? `${rec} de ${bs.length} bloques` : enp ? `En proceso · ${fmt(a.proc)} pres.` : `Pendiente · ${fmt(a.asig)} eval.`;
     return `<div class="corte ${cls}" data-corte="${c.id}" data-tip="<div class='tt'>Corte ${c.id} · ${c.hora} h</div>${esc(c.n)}<br>${rec} de ${bs.length} archivos de bloque recibidos${a && a.venc ? `<br>Asistencia <b>${fp(a.asis)}</b> · Acredita <b>${fp(a.acrP)}</b>` : ''}">
       <div class="c-nodo"></div><div class="c-hora">${c.hora}</div><div class="c-t">${c.n}</div><div class="c-pie">${pie}</div></div>`;
   }).join('');
@@ -460,7 +468,7 @@ function pintarVivo() {
   const R = S.R, T = R.T, P = personas();
   const rev = R.alertas.filter(a => a.tipo === 'revision').length;
   let h = `<div class="heroe">
-    <div class="h-main" data-tip="<div class='tt'>Cómo se calcula</div>Evaluaciones presentadas entre evaluaciones de cortes ya recibidos. Si la persona inició el intento cuenta como presentada aunque no haya contestado. Los cortes pendientes no cuentan."><div class="ceja">Asistencia</div><div class="h-num"><span data-n="${T.asis ?? ''}" data-d="1">${T.asis == null ? '—' : f1(T.asis)}</span><small>${T.asis == null ? '' : '%'}</small></div><div class="h-sub">${T.venc ? `${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones esperadas en los cortes recibidos` : 'Se calcula al recibir el primer corte'}</div><div class="h-bar" style="--c:#9CC1B2"><i style="width:${T.asis || 0}%"></i></div></div>
+    <div class="h-main" data-tip="<div class='tt'>Cómo se calcula</div>Evaluaciones presentadas entre evaluaciones de cortes ya recibidos. Si la persona inició el intento cuenta como presentada aunque no haya contestado. Los cortes pendientes no cuentan."><div class="ceja">Asistencia</div><div class="h-num"><span data-n="${T.asis ?? ''}" data-d="1">${T.asis == null ? '—' : f1(T.asis)}</span><small>${T.asis == null ? '' : '%'}</small></div><div class="h-sub">${T.venc ? `${fmt(T.presC)} de ${fmt(T.venc)} evaluaciones esperadas en los cortes recibidos` : 'Se calcula al recibir el primer corte'}</div><div class="h-bar" style="--c:#9CC1B2"><i style="width:${T.asis || 0}%"></i></div></div>
     <div class="h-main" data-tip="<div class='tt'>Cómo se calcula</div>Evaluaciones con al menos 60% de aciertos entre las presentadas. Se compara por número de aciertos para evitar errores de redondeo."><div class="ceja">Acreditación</div><div class="h-num"><span data-n="${T.acrP ?? ''}" data-d="1">${T.acrP == null ? '—' : f1(T.acrP)}</span><small>${T.acrP == null ? '' : '%'}</small></div><div class="h-sub">${T.pres ? `${fmt(T.acr)} evaluaciones con calificación de 6.0 o más` : 'Sin resultados aún'}</div><div class="h-bar" style="--c:${T.acrP >= 60 ? '#9CC1B2' : T.acrP >= 40 ? C.arena : C.rojo}"><i style="width:${T.acrP || 0}%"></i></div></div>
     <div class="h-lado">
       <div class="h-dato"><div class="ceja">Convocados</div><span class="cifra" data-n="${P.total}">${fmt(P.total)}</span><span>${fmt(P.alguno)} ya presentaron</span></div>
@@ -479,14 +487,14 @@ function pintarVivo() {
   ${CORTES.map(c => `<tr><th class="fila"><b>${c.hora} h</b><span>${c.n}</span></th>${bAct.map(b => {
     const esp = R.espCB[c.id + '|' + b.k] || 0;
     if (!esp) return `<td><div class="celda vacia"></div></td>`;
-    const rec = R.recibido.has(c.id + '|' + b.k);
+    const rec = R.recibido.has(c.id + '|' + b.k), enp = !rec && R.enProc.has(c.id + '|' + b.k);
     const a = agregar(R.recs.filter(r => r.p.corte === c.id && r.b === b.k));
-    return `<td><div class="celda ${rec ? 'rec' : 'pend'}" data-cb="${c.id}|${b.k}" data-tip="<div class='tt'>${esc(b.n)} · ${c.hora} h</div>${rec ? `Recibido<br>Presentaron <b>${fmt(a.pres)}</b> de ${fmt(esp)} (${fp(a.asis)})<br>Acredita: <b>${fp(a.acrP)}</b>` : `Pendiente · se esperan <b>${fmt(esp)}</b>`}">
+    return `<td><div class="celda ${rec ? 'rec' : enp ? 'proc' : 'pend'}" data-cb="${c.id}|${b.k}" data-tip="<div class='tt'>${esc(b.n)} · ${c.hora} h</div>${rec ? `Recibido<br>Presentaron <b>${fmt(a.presC)}</b> de ${fmt(esp)} (${fp(a.asis)})<br>Acredita: <b>${fp(a.acrP)}</b>` : enp ? `En proceso: el turno sigue abierto<br>Han presentado <b>${fmt(a.proc)}</b> de ${fmt(esp)}<br>Acredita hasta ahora: <b>${fp(a.acrP)}</b>` : `Pendiente · se esperan <b>${fmt(esp)}</b>`}">
       <div class="relleno" style="height:${rec ? a.asis || 0 : 0}%"></div>${rec ? '<svg class="ok"><use href="#i-check"/></svg>' : ''}
-      <div class="cv">${rec ? fmt(a.pres) : '—'}</div><div class="cs">de ${fmt(esp)}</div></div></td>`;
+      <div class="cv">${rec ? fmt(a.presC) : enp ? fmt(a.proc) : '—'}</div><div class="cs">${enp ? 'en proceso · ' : ''}de ${fmt(esp)}</div></div></td>`;
   }).join('')}</tr>`).join('')}
   </tbody></table></div>
-  <div class="leyenda"><span><i style="background:var(--verde-bg);box-shadow:inset 0 0 0 1px rgba(119,142,136,.45)"></i>Recibido (relleno = asistencia)</span><span><i style="background:var(--lienzo)"></i>Pendiente</span><span><i style="border:1px dashed var(--linea)"></i>No se aplica en ese turno</span></div></div>`;
+  <div class="leyenda"><span><i style="background:var(--verde-bg);box-shadow:inset 0 0 0 1px rgba(119,142,136,.45)"></i>Recibido (relleno = asistencia)</span><span><i style="background:var(--arena-bg)"></i>En proceso (turno abierto)</span><span><i style="background:var(--lienzo)"></i>Pendiente</span><span><i style="border:1px dashed var(--linea)"></i>No se aplica en ese turno</span></div></div>`;
   // fila inferior
   const porB = agruparPor(R.recs, r => r.b);
   h += `<div class="rejilla-2 sec">
@@ -750,7 +758,7 @@ function construirInforme() {
   const titulo = !cs.length ? 'Informe de avance: aún sin cortes recibidos' : cs.length === 6 ? 'Informe de cierre de la jornada' : `Informe de avance al corte de las ${ult.hora} h`;
   const D = serieCortes();
   const cuerpo = `<div class="inf">
-    <div class="inf-k">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)}`], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones`], ['Promedio', f1(T.prom), 'de 0 a 10'], ['Cortes', `${cs.length}/6`, cs.length === 6 ? 'jornada concluida' : 'recibidos']].map(k => `<div><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('')}</div>
+    <div class="inf-k">${[['Asistencia', fp(T.asis), `${fmt(T.presC)} de ${fmt(T.venc)}`], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones`], ['Promedio', f1(T.prom), 'de 0 a 10'], ['Cortes', `${cs.length}/6`, cs.length === 6 ? 'jornada concluida' : 'recibidos']].map(k => `<div><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('')}</div>
     <div class="inf-c"><h5>Asistencia por corte</h5>${D.map(d => `<div class="l-fila"><span>${d.c.hora} h<small>${esc(d.c.n)}</small></span><div class="mini"><i style="width:${d.rec ? d.a.asis : 0}%;background:${C.verde}"></i></div><b>${d.rec ? fp(d.a.asis, 0) : '—'}</b></div>`).join('')}</div>
     <div class="inf-c"><h5>Acreditación por bloque</h5>${BLOQUES.map(b => { const a = agregar(porB.get(b.k) || []); return `<div class="l-fila"><span>${b.k}<small>${fmt(a.pres)} pres.</small></span><div class="mini"><i style="width:${a.acrP || 0}%;background:${colorPct(a.acrP)}"></i></div><b>${a.pres ? fp(a.acrP, 0) : '—'}</b></div>`; }).join('')}</div>
   </div>
@@ -771,7 +779,7 @@ function textoParte() {
   const L = [`*Parcialidades SABER-SECTEI · 28 nov 2026*`, `_Resultados preliminares · ${hora(new Date())} h_`, ''];
   L.push(cs.length ? `Cortes con información: ${cs.map(c => c.hora).join(', ')} (${cs.length} de 6)` : 'Aún no se recibe ningún corte.');
   if (T.venc) {
-    L.push(`• Se presentaron *${fmt(T.pres)}* de ${fmt(T.venc)} evaluaciones esperadas (*${fp(T.asis)}* de asistencia).`);
+    L.push(`• Se presentaron *${fmt(T.presC)}* de ${fmt(T.venc)} evaluaciones esperadas (*${fp(T.asis)}* de asistencia).`);
     L.push(`• Acredita el *${fp(T.acrP)}* de las evaluaciones presentadas; promedio ${f1(T.prom)}.`);
     if (bl.length) L.push('', '*Acreditación por bloque*', ...bl.map(([b, a]) => `${b.k}: ${fp(a.acrP)} (${fmt(a.pres)} presentadas)`));
   }
@@ -822,10 +830,10 @@ function construirLaminas(modo) {
   /* ---------------- PARTE 1 · RESULTADOS ---------------- */
   if (modo === 'resultados') {
   L.push(lamina('', 'Resultados · cifras generales', 'Cifras generales de la jornada', `${hoy}. Una evaluación es un bloque asignado a una persona; cada aspirante presenta de 1 a 4.`,
-    `<div class="l-kpis">${[['Asistencia', fp(T.asis), `${fmt(T.pres)} de ${fmt(T.venc)} evaluaciones esperadas`, colorPct(T.asis), T.asis], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones con 6.0 o más`, colorPct(T.acrP), T.acrP], ['Promedio', f1(T.prom), 'calificación de 0 a 10', C.arena, (T.prom || 0) * 10], ['Aspirantes', fmt(P.alguno), `presentaron de ${fmt(P.total)} convocados`, C.verde, pc(P.alguno, P.total)]].map(k => `<div class="l-kpi" style="--c:${k[3]}"><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div><div class="bar"><i style="width:${Math.min(100, k[4] || 0)}%"></i></div></div>`).join('')}</div>`, sig()));
+    `<div class="l-kpis">${[['Asistencia', fp(T.asis), `${fmt(T.presC)} de ${fmt(T.venc)} evaluaciones esperadas`, colorPct(T.asis), T.asis], ['Acreditación', fp(T.acrP), `${fmt(T.acr)} evaluaciones con 6.0 o más`, colorPct(T.acrP), T.acrP], ['Promedio', f1(T.prom), 'calificación de 0 a 10', C.arena, (T.prom || 0) * 10], ['Aspirantes', fmt(P.alguno), `presentaron de ${fmt(P.total)} convocados`, C.verde, pc(P.alguno, P.total)]].map(k => `<div class="l-kpi" style="--c:${k[3]}"><div class="e">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div><div class="bar"><i style="width:${Math.min(100, k[4] || 0)}%"></i></div></div>`).join('')}</div>`, sig()));
   const ac = CORTES.map(c => ({ c, a: agregar(R.recs.filter(r => r.p.corte === c.id)) }));
   L.push(lamina('', 'Resultados · asistencia', 'Asistencia por corte', 'Porcentaje de evaluaciones presentadas respecto de las esperadas en cada corte. Los cortes pendientes aún no tienen información.',
-    `<div class="l-barras">${ac.map(x => `<div class="l-br"><span>${x.c.hora} h · ${x.c.n}<small>${x.a.venc ? `${fmt(x.a.pres)} de ${fmt(x.a.venc)} evaluaciones` : `Pendiente · se esperan ${fmt(x.a.asig)}`}</small></span><div class="p"><i style="width:${x.a.asis || 0}%;background:${C.verde}"></i></div><b>${x.a.venc ? fp(x.a.asis, 0) : '—'}</b></div>`).join('')}</div>`, sig()));
+    `<div class="l-barras">${ac.map(x => `<div class="l-br"><span>${x.c.hora} h · ${x.c.n}<small>${x.a.venc ? `${fmt(x.a.presC)} de ${fmt(x.a.venc)} evaluaciones` : `Pendiente · se esperan ${fmt(x.a.asig)}`}</small></span><div class="p"><i style="width:${x.a.asis || 0}%;background:${C.verde}"></i></div><b>${x.a.venc ? fp(x.a.asis, 0) : '—'}</b></div>`).join('')}</div>`, sig()));
   L.push(lamina('', 'Resultados · bloques', 'Acreditación por bloque', 'Porcentaje de evaluaciones presentadas que alcanzan al menos el 60% de aciertos del bloque.',
     lBarras(bl.map(x => ({ l: x.b.n, s: `${fmt(x.a.pres)} presentadas · promedio ${f1(x.a.prom)}`, v: x.a.acrP }))), sig()));
   const alc = [...agruparPor(R.recs, r => sedeAlc(r.p.sede)).entries()].map(([k, rs]) => ({ k, ...agregar(rs) })).filter(x => x.pres > 0).sort((a, b) => b.acrP - a.acrP);
