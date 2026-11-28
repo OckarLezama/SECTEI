@@ -296,7 +296,7 @@ function calificar(ints, inc) {
 }
 
 function calcular() {
-  const R = { recs: [], extra: [], fuera: new Set(), recibido: new Set(), espCB: {}, alertas: [] };
+  const R = { recs: [], extra: [], fuera: new Set(), recibido: new Set(), recT: new Set(), espCB: {}, alertas: [] };
   S.R = R;
   if (!S.socio) return;
   // agrupa intentos
@@ -306,8 +306,9 @@ function calcular() {
     if (!p) { R.fuera.add(x.f); continue; }
     const k = x.f + '|' + x.b; if (!G.has(k)) G.set(k, []); G.get(k).push(x);
     if (p.corte) R.recibido.add(p.corte + '|' + x.b);
+    R.recT.add(norm(p.turno) + '|' + x.b);
   }
-  S.pistaCorte.forEach(k => R.recibido.add(k));
+  S.pistaCorte.forEach(k => { R.recibido.add(k); const [c, b] = k.split('|'); (CORTES.find(x => x.id === +c)?.turnos || []).forEach(t => R.recT.add(t + '|' + b)); });
   // esperados por corte y bloque
   for (const p of S.socio.values()) for (const b of p.asig) { const k = p.corte + '|' + b; R.espCB[k] = (R.espCB[k] || 0) + 1; }
   // resultados por evaluación asignada
@@ -319,8 +320,10 @@ function calcular() {
         continue;
       }
       let r;
-      if (ints) { r = { p, b, est: 'presento', ...calificar(ints, S.incid.get(k)) }; if (r.anulado) r.est = 'anulado'; }
-      else r = { p, b, est: R.recibido.has(p.corte + '|' + b) ? 'ausente' : 'pend' };
+      const fin = ints ? ints.filter(x => !/en curso/i.test(x.est)) : null;
+      if (ints && !fin.length) { r = { p, b, est: 'curso', ints: ints.length }; R.alertas.push({ tipo: 'curso', r }); }
+      else if (ints) { r = { p, b, est: 'presento', ...calificar(fin, S.incid.get(k)) }; if (r.anulado) r.est = 'anulado'; }
+      else r = { p, b, est: R.recT.has(norm(p.turno) + '|' + b) ? 'ausente' : 'pend' };
       R.recs.push(r);
       if (r.est === 'presento' || r.est === 'anulado') {
         if (r.revision) R.alertas.push({ tipo: 'revision', r });
@@ -336,15 +339,16 @@ function calcular() {
 }
 
 function agregar(recs) {
-  const a = { asig: 0, pres: 0, aus: 0, pend: 0, acr: 0, sum: 0, rev: 0 };
+  const a = { asig: 0, pres: 0, aus: 0, pend: 0, acr: 0, sum: 0, rev: 0, curso: 0 };
   for (const r of recs) {
     a.asig++;
     if (r.est === 'presento') { a.pres++; a.sum += r.cal; if (r.acr) a.acr++; if (r.revision) a.rev++; }
     else if (r.est === 'ausente') a.aus++;
+    else if (r.est === 'curso') a.curso++;
     else if (r.est === 'pend') a.pend++;
   }
-  a.venc = a.pres + a.aus;
-  a.asis = pc(a.pres, a.venc); a.acrP = pc(a.acr, a.pres); a.prom = a.pres ? a.sum / a.pres : null;
+  a.venc = a.pres + a.aus + a.curso;
+  a.asis = pc(a.pres + a.curso, a.venc); a.acrP = pc(a.acr, a.pres); a.prom = a.pres ? a.sum / a.pres : null;
   return a;
 }
 function agruparPor(recs, fn) { const m = new Map(); for (const r of recs) { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; }
@@ -634,6 +638,7 @@ let alFiltro = 'revision';
 const TIPOS_AL = {
   revision: { t: 'Varios intentos · en revisión', c: C.arena, d: 'Se calificaron con el máximo por reactivo. Quedan en revisión hasta que se valide la incidencia.' },
   noasig: { t: 'Bloque no asignado', c: C.rojo, d: 'La persona tiene intentos en un bloque que no le tocaba. No cuentan en los resultados; hay que revisarlos.' },
+  curso: { t: 'Intentos en curso', c: C.arena, d: 'Al descargar el archivo, estas personas aún estaban contestando. Cuentan en la asistencia, pero se califican hasta que llegue un archivo más reciente.' },
   verif: { t: 'Diferencia con el resumen', c: C.rojo, d: 'La calificación más alta de Moodle no coincide con la del resumen general.' },
   incid: { t: 'Incidencias resueltas', c: C.verde, d: 'Casos con una regla aplicada desde la base de incidencias.' },
   vacio: { t: 'Presentaron sin contestar', c: C.arenaD, d: 'Iniciaron el intento pero no respondieron ningún reactivo. Cuentan como presentados con 0.' },
@@ -648,7 +653,7 @@ function pintarAlertas() {
   } else {
     const xs = R.alertas.filter(a => a.tipo === alFiltro);
     cuerpo = `<div class="panel"><div class="sec-d" style="margin-bottom:.6rem">${TIPOS_AL[alFiltro].d}</div>${xs.length ? `<div class="tabla-w"><table class="tabla"><thead><tr><th>Folio</th><th>Bloque</th><th class="ocm">Sede</th><th class="n">Intentos</th><th class="n">Aciertos</th><th>Regla aplicada</th><th>Resultado</th></tr></thead><tbody>
-      ${xs.slice(0, 600).map(a => { const r = a.r; return `<tr data-folio="${esc(r.p.f)}"><td><b>${esc(r.p.f)}</b><span class="sub">${esc(r.p.turno)}</span></td><td>${r.b}</td><td class="ocm">${esc(sedeNombre(r.p.sede))}</td><td class="n">${r.ints || '—'}</td><td class="n">${r.anulado ? '—' : `${r.ac}/${r.n}`}</td><td>${REGLAS[r.regla] || ''}${r.inc ? `<span class="sub">${esc(r.inc.estatus)}</span>` : ''}${a.mg != null ? `<span class="sub">Resumen: ${a.mg} · Moodle: ${r.moodle}</span>` : ''}</td><td>${r.anulado ? '<span class="chip">Anulado</span>' : r.acr ? '<span class="chip v">Acredita</span>' : '<span class="chip r">No acredita</span>'}</td></tr>`; }).join('')}
+      ${xs.slice(0, 600).map(a => { const r = a.r; return `<tr data-folio="${esc(r.p.f)}"><td><b>${esc(r.p.f)}</b><span class="sub">${esc(r.p.turno)}</span></td><td>${r.b}</td><td class="ocm">${esc(sedeNombre(r.p.sede))}</td><td class="n">${r.ints || '—'}</td><td class="n">${r.anulado || r.est === 'curso' ? '—' : `${r.ac}/${r.n}`}</td><td>${REGLAS[r.regla] || ''}${r.inc ? `<span class="sub">${esc(r.inc.estatus)}</span>` : ''}${a.mg != null ? `<span class="sub">Resumen: ${a.mg} · Moodle: ${r.moodle}</span>` : ''}</td><td>${r.est === 'curso' ? '<span class="chip a">En curso</span>' : r.anulado ? '<span class="chip">Anulado</span>' : r.acr ? '<span class="chip v">Acredita</span>' : '<span class="chip r">No acredita</span>'}</td></tr>`; }).join('')}
       </tbody></table></div>${xs.length > 600 ? `<div class="sec-d">Se muestran 600 de ${fmt(xs.length)}. Descarga el archivo completo con el botón de descarga.</div>` : ''}` : `<div class="vacio">Sin casos.</div>`}</div>`;
   }
   v.innerHTML = `<div class="sec-cab"><div><div class="sec-t">Alertas y control de calidad</div><div class="sec-d">Toca un tipo para ver los casos</div></div></div>
@@ -781,7 +786,7 @@ async function compartir(texto) {
 
 function descargarCSV() {
   if (!S.R || !S.socio) return avisa('Aún no hay datos para descargar');
-  const est = r => ({ presento: r.acr ? 'Acreditó' : 'No acreditó', ausente: 'No se presentó', pend: 'Pendiente de corte', anulado: 'Anulado' }[r.est]);
+  const est = r => ({ presento: r.acr ? 'Acreditó' : 'No acreditó', ausente: 'No se presentó', pend: 'Pendiente de corte', anulado: 'Anulado', curso: 'En curso' }[r.est]);
   const filas = [['folio', 'bloque', 'nombre_bloque', 'turno', 'sede', 'nombre_sede', 'alcaldia_sede', 'estatus', 'aciertos', 'reactivos', 'calificacion', 'intentos', 'regla', 'en_revision', 'bloque_asignado']];
   const add = (r, asig) => filas.push([r.p.f, r.b, BQ[r.b].n, r.p.turno, r.p.sede, sedeNombre(r.p.sede), sedeAlc(r.p.sede), est(r), r.est === 'presento' ? r.ac : '', r.n || '', r.est === 'presento' ? r.cal.toFixed(2) : '', r.ints || '', REGLAS[r.regla] || '', r.revision ? 'Sí' : 'No', asig ? 'Sí' : 'No']);
   S.R.recs.forEach(r => add(r, true)); S.R.extra.forEach(r => add(r, false));
@@ -990,7 +995,7 @@ function fichaFolio(f) {
   const ints = [...S.intentos.values()].filter(x => x.f === f).sort((a, b) => a.b.localeCompare(b.b) || (a.t0 ?? 0) - (b.t0 ?? 0));
   const rs = [...S.R.recs, ...S.R.extra].filter(r => r.p.f === f);
   abrirCajon(esc(f), `${esc(p.turno)} · ${esc(sedeNombre(p.sede))}`,
-    `<h4 style="margin-top:0">Resultado por bloque</h4><table class="tabla"><thead><tr><th>Bloque</th><th>Regla</th><th class="n">Aciertos</th><th>Resultado</th></tr></thead><tbody>${rs.map(r => `<tr><td><b>${r.b}</b>${p.asig.has(r.b) ? '' : '<span class="sub" style="color:#8C4A4A">No asignado</span>'}</td><td>${REGLAS[r.regla] || '—'}</td><td class="n">${r.est === 'presento' ? r.ac + '/' + r.n : '—'}</td><td>${r.est === 'presento' ? (r.acr ? '<span class="chip v">Acredita</span>' : '<span class="chip r">No acredita</span>') : `<span class="chip">${{ ausente: 'No se presentó', pend: 'Pendiente', anulado: 'Anulado' }[r.est]}</span>`}</td></tr>`).join('')}</tbody></table>
+    `<h4 style="margin-top:0">Resultado por bloque</h4><table class="tabla"><thead><tr><th>Bloque</th><th>Regla</th><th class="n">Aciertos</th><th>Resultado</th></tr></thead><tbody>${rs.map(r => `<tr><td><b>${r.b}</b>${p.asig.has(r.b) ? '' : '<span class="sub" style="color:#8C4A4A">No asignado</span>'}</td><td>${REGLAS[r.regla] || '—'}</td><td class="n">${r.est === 'presento' ? r.ac + '/' + r.n : '—'}</td><td>${r.est === 'presento' ? (r.acr ? '<span class="chip v">Acredita</span>' : '<span class="chip r">No acredita</span>') : `<span class="chip">${{ ausente: 'No se presentó', pend: 'Pendiente', anulado: 'Anulado', curso: 'En curso' }[r.est]}</span>`}</td></tr>`).join('')}</tbody></table>
      <h4>Intentos registrados en Moodle</h4><table class="tabla"><thead><tr><th>Bloque</th><th>Inicio</th><th>Duración</th><th class="n">Contestó</th><th class="n">Aciertos</th></tr></thead><tbody>${ints.map(x => `<tr><td><b>${x.b}</b></td><td>${esc(x.t0s)}</td><td>${esc(x.dur)}</td><td class="n">${x.it.filter(v => v !== -1).length}/${x.it.length}</td><td class="n">${x.it.filter(v => v === 1).length}</td></tr>`).join('')}</tbody></table>`);
 }
 
