@@ -211,8 +211,7 @@ function procesarArchivo(nombre, libro) {
     }
   }
   if (!b) return { tipo: 'bloque', error: 'No se pudo identificar de qué bloque es. Pon la sigla del bloque en el nombre del archivo (ej. C1_PM.xlsx).' };
-  const mc = nombre.match(/(?:^|[^a-z0-9])c\s*([1-6])(?=[^0-9]|$)/i);
-  if (mc) S.pistaCorte.add(mc[1] + '|' + b);
+  for (const mc of nombre.matchAll(/(?:^|[^a-z0-9])c\s*([1-6])(?=[^0-9]|$)/gi)) S.pistaCorte.add(mc[1] + '|' + b);
   let n = 0, nuevos = 0;
   filasU.forEach(r => {
     const f = folio(r), t0s = String(r[ix.c] || '').trim(), g = num(r[ix.g]);
