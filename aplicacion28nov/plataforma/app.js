@@ -427,7 +427,12 @@ function pintarInformes() {
       <div class="mini-lam" data-ver="${k}">${lam.replace('class="lam', 'class="lam on')}</div>
       <div class="inf-cuerpo"><div class="inf-t"><b>${x.t}</b><span class="chip ${estado[1]}">${estado[0]}</span></div><p>${x.d}</p>
       <div class="inf-acc"><button class="ib" data-ver="${k}" data-tip="Ver en pantalla"><svg><use href="#i-slides"/></svg></button><button class="ib" data-pdf="${k}" data-tip="Guardar como PDF"><svg><use href="#i-pdf"/></svg></button><button class="ib" data-wa="${k}" data-tip="Compartir por WhatsApp"><svg><use href="#i-wa"/></svg></button></div></div>
-    </div>`; }).join('')}</div>`;
+    </div>`; }).join('')}
+    <div class="inf-card" style="--c:var(--verde-d)">
+      <a class="mini-lam mini-pe" href="primera-etapa.html" target="_blank" rel="noopener"><span class="ceja">Primera etapa · SABER-SECTEI 2026</span><b>Quién llegó, quién acreditó y quién sigue en camino</b></a>
+      <div class="inf-cuerpo"><div class="inf-t"><b>Resultados de la primera etapa</b><span class="chip v">Final</span></div><p>Admitidos, sustentantes, acreditados, con derecho a parcialidades y no acreditados, por género, en PILARES y personas privadas de la libertad.</p>
+      <div class="inf-acc"><a class="ib" href="primera-etapa.html" target="_blank" rel="noopener" data-tip="Abrir"><svg><use href="#i-slides"/></svg></a><a class="ib" href="primera-etapa.html?pdf=1" target="_blank" rel="noopener" data-tip="Descargar en PDF"><svg><use href="#i-pdf"/></svg></a><button class="ib" data-wa-pe data-tip="Compartir por WhatsApp"><svg><use href="#i-wa"/></svg></button></div></div>
+    </div></div>`;
   escalarMinis();
 }
 function escalarMinis() { requestAnimationFrame(() => document.querySelectorAll('.mini-lam').forEach(el => { const l = el.querySelector('.lam'); if (l) l.style.transform = `scale(${el.clientWidth / 1600})`; })); }
@@ -994,6 +999,7 @@ function eventos() {
     const bq = t.closest('[data-b]'); if (bq) { const b = bq.dataset.b; const rs = S.R.recs.filter(r => r.b === b); abrirCajon(BQ[b].n, 'Detalle por turno y sede', kpisMini(agregar(rs)) + `<h4>Por turno</h4>` + tablaCortes(rs) + `<h4>Por sede</h4>` + tablaSedesMini(rs)); return; }
     const iv = t.closest('[data-ver]'); if (iv) { abrirPres(iv.dataset.ver); return; }
     const ip = t.closest('[data-pdf]'); if (ip) { const m = ip.dataset.pdf; lams = m === 'informe' ? construirInforme() : construirLaminas(m); pdfPres(); return; }
+    if (t.closest('[data-wa-pe]')) { compartir('*SABER-SECTEI 2026 · Resultados de la primera etapa*\n' + new URL('primera-etapa.html', location.href).href); return; }
     const iw = t.closest('[data-wa]'); if (iw) { compartir(textoInforme(iw.dataset.wa)); return; }
     const pm = t.closest('[data-pm]'); if (pm) { perfilM = pm.dataset.pm; pintarPerfil(); return; }
     const pv = t.closest('[data-pv]'); if (pv) { detallePerfil(pv.dataset.pv); return; }
