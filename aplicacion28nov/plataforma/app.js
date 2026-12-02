@@ -791,6 +791,24 @@ async function compartir(texto) {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
 }
 
+function descargarPersonas() {
+  if (!S.R || !S.socio) return avisa('Aún no hay datos para descargar');
+  const ks = BLOQUES.map(b => b.k), cs = CORTES.filter(c => BLOQUES.some(b => S.R.recibido.has(c.id + '|' + b.k)));
+  const cab = ['folio', 'genero', 'rango_edad', 'turno', 'sede', 'nombre_sede', 'alcaldia_sede', 'bloques_asignados', 'bloques_presentados', 'bloques_acreditados', 'acreditados', 'no_acreditados', 'no_presentados', 'estatus_preliminar', 'en_revision', ...ks.map(k => 'calif_' + k)];
+  const filas = [cab];
+  for (const [f, rs] of agruparPor(S.R.recs, r => r.p.f)) {
+    const p = rs[0].p, pres = rs.filter(r => r.est === 'presento'), acr = pres.filter(r => r.acr), pend = rs.some(r => r.est === 'pend' || r.est === 'curso');
+    const est = pend ? 'Pendiente de resultados' : !pres.length ? 'No se presentó' : acr.length === rs.length ? 'Acreditó todos sus bloques' : acr.length ? 'Acreditó parcialmente' : 'No acreditó ningún bloque';
+    const cal = Object.fromEntries(rs.map(r => [r.b, r.est === 'presento' ? r.cal.toFixed(2) : r.est === 'ausente' ? 'NP' : '']));
+    filas.push([f, p.v.genero || '', p.v.rango_edad || '', p.turno, p.sede, sedeNombre(p.sede), sedeAlc(p.sede), rs.length, pres.length, acr.length,
+      acr.map(r => r.b).join(' '), pres.filter(r => !r.acr).map(r => r.b).join(' '), rs.filter(r => r.est === 'ausente').map(r => r.b).join(' '),
+      est, rs.some(r => r.revision) ? 'Sí' : 'No', ...ks.map(k => cal[k] ?? '')]);
+  }
+  const csv = '﻿' + filas.map(r => r.map(x => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `base_por_persona_${cs.length === 6 ? 'final' : 'preliminar'}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  avisa('Descargando ' + fmt(filas.length - 1) + ' personas');
+}
 function descargarCSV() {
   if (!S.R || !S.socio) return avisa('Aún no hay datos para descargar');
   const est = r => ({ presento: r.acr ? 'Acreditó' : 'No acreditó', ausente: 'No se presentó', pend: 'Pendiente de corte', anulado: 'Anulado', curso: 'En curso' }[r.est]);
@@ -955,7 +973,7 @@ function eventos() {
     const b = e.target.closest('button[data-v]'); if (!b) return; irA(b.dataset.v);
   });
   $('#b-sync').onclick = () => cargar(true);
-  $('#b-csv').onclick = descargarCSV;
+  $('#b-csv').onclick = descargarCSV; $('#b-per').onclick = descargarPersonas;
   $('#b-parte').onclick = () => S.socio ? compartir(textoParte()) : avisa('Aún no hay datos');
   $('#b-pres').onclick = () => irA('informes');
   $('#p-x').onclick = cerrarPres; $('#p-pdf').onclick = pdfPres; $('#p-wa').onclick = () => compartir(textoInforme(presModo));
