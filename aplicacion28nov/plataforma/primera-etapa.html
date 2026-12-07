@@ -163,6 +163,17 @@ h2{font-family:var(--titulo);font-weight:700;font-size:2.75em;line-height:1.18;m
 .b1 .ref1{position:absolute;top:-.25em;bottom:-.25em;width:2px;background:var(--tinta)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:3.5em;width:100%}
 .duo h4{font-family:var(--titulo);font-size:1.1em;margin:0 0 .6em;color:var(--tinta)}
+.tq{width:100%;border-collapse:collapse;font-size:1.02em}
+.tq th{font-size:.72em;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-2);text-align:right;padding:.5em .6em;border-bottom:2px solid var(--tinta);vertical-align:bottom;line-height:1.25}
+.tq th:first-child{text-align:left}
+.tq td{padding:.4em .6em;border-bottom:1px solid var(--linea);text-align:right;font-family:var(--cifra);font-size:1.12em}
+.tq td:first-child{text-align:left;font-family:var(--cuerpo,inherit);font-size:1em;font-weight:600}
+.tq tr.tt td{background:var(--verde-d);color:#F3F1EA;border-bottom:0}
+.tq tr.sec td{font-family:inherit;font-size:.7em;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--rojo-d);text-align:left;padding-top:1em;border-bottom:1px solid var(--tinta-3)}
+.tq tr.chico td{opacity:.5}
+.tq.c td{padding:.26em .6em}.tq.c tr.sec td{padding-top:.6em}
+.tq td.h7{font-weight:700;color:var(--verde-d)}.tq tr.tt td.h7{color:#fff}
+.tq td small{font-size:.72em;color:var(--tinta-3);margin-left:.35em;font-weight:500}.tq tr.tt td small{color:#C3CBC6}
 /* tablas de frecuencias como libro mayor */
 .lam:has(.fq) .cuerpo{margin-top:1.2em;align-items:flex-start}
 .lam:has(.fq) .txt{font-size:1.1em}
@@ -194,6 +205,7 @@ h2{font-family:var(--titulo);font-weight:700;font-size:2.75em;line-height:1.18;m
   .b3{grid-template-columns:1fr auto;gap:.3em .8em}.b3 .sk{grid-column:1/-1;grid-row:2}
   .b1{grid-template-columns:1fr auto;gap:.3em .8em}.b1 .p{grid-column:1/-1;grid-row:2}
   .b2{grid-template-columns:1fr auto;gap:.3em .8em}.b2 .pp{grid-column:1/-1;grid-row:2}
+  .tq-w{overflow-x:auto;width:100%}.tq{font-size:.82em;min-width:40em}.tq td:first-child{position:sticky;left:0;background:var(--crema)}
   .fq{grid-template-columns:1fr 1fr 1fr;font-size:.92em}
   .fq .cat{grid-column:1/-1;border-bottom:0;padding-bottom:0;padding-top:1em}
   .fq .hd.cat{display:none}
@@ -269,15 +281,15 @@ const D = {
   PILARES: { Hombre:[6274,4039,1249,2451,337], Mujer:[9764,6889,1205,5134,548], 'Persona no binaria':[22,17,3,14,0] },
   PPL:     { Hombre:[277,258,52,156,50], Mujer:[40,29,6,17,6] },
 };
-const PARC = { convocados:7772, presentaron:6652, acreditaron:4052 };
+const PARC = { convocados:7772, presentaron:6652, acreditaron:4051 };
 /* Parcialidades 28 nov, mismas personas (folio). Bloque: [sigla, nombre, presentaron, % acreditó en parcialidades, % acreditó en 1a etapa, siguen debiendo] (PILARES) */
-const PBLQ = [['PM','Pensamiento Matemático',5981,71.9,27.4,1724],['CH','Conciencia Histórica',3898,55.6,48.4,1780],['LCI','Lengua, Comunicación e Inglés',799,62.3,82.5,316],['PFH','Pensamiento Filosófico y Humanidades',588,70.1,85.0,184],['CS','Ciencias Sociales',202,60.4,90.8,85],['CD','Cultura Digital',157,95.5,93.8,7],['CNET','Ciencias Naturales, Experimentales y Tecnología',74,97.3,94.6,2]];
+const PBLQ = [['PM','Pensamiento Matemático',5981,71.9,27.4,2758],['CH','Conciencia Histórica',3898,55.5,48.4,2600],['LCI','Lengua, Comunicación e Inglés',799,62.3,82.5,605],['PFH','Pensamiento Filosófico y Humanidades',588,69.2,85.0,412],['CS','Ciencias Sociales',202,60.4,90.8,174],['CD','Cultura Digital',157,95.5,93.8,44],['CNET','Ciencias Naturales, Experimentales y Tecnología',74,97.3,94.6,23]];
 /* Cierre tras parcialidades, PILARES: [etiqueta, con derecho, terminó, sigue con pendientes, no se presentó] */
-const CNB = [['Debía 1 bloque',3100,2517,322,261],['Debía 2 bloques',2850,1239,1196,415],['Debía 3 bloques',1066,166,669,231],['Debía 4 bloques',583,32,341,210]];
-const CED = [['18 a 24',1690,840,553,297],['25 a 34',2520,1315,796,409],['35 a 44',2035,1091,662,282],['45 o más',1354,708,517,129]];
-const CES = [['Nunca cursó bachillerato',2687,1199,1071,417],['Cursó 1 a 2 semestres',2394,1262,780,352],['Cursó 3 a 4 semestres',1608,923,454,231],['Cursó 5 semestres o más',910,570,223,117]];
+const CNB = [['Debía 1 bloque',3100,2516,323,261],['Debía 2 bloques',2850,1239,1196,415],['Debía 3 bloques',1066,166,669,231],['Debía 4 bloques',583,32,341,210]];
+const CED = [['18 a 24',1690,840,553,297],['25 a 34',2520,1315,796,409],['35 a 44',2035,1090,663,282],['45 o más',1354,708,517,129]];
+const CES = [['Nunca cursó bachillerato',2687,1199,1071,417],['Cursó 1 a 2 semestres',2394,1261,781,352],['Cursó 3 a 4 semestres',1608,923,454,231],['Cursó 5 semestres o más',910,570,223,117]];
 /* Situación al cierre de parcialidades, todas las personas que presentaron la primera etapa */
-const CIERRE = { completaron:6567, pendientes:2600, noPresentaron:1120, noAcreditaron:941, cancelados:4 };
+const CIERRE = { completaron:6566, pendientes:2601, noPresentaron:1120, noAcreditaron:941, cancelados:4 };
 /* Base consolidada SABERSECTEI2026_CONSOLIDADA (validados). % de quienes presentaron que acreditaron cada bloque. */
 const BLQ = [['PM','Pensamiento Matemático',27.4,37.0,21.8],['CH','Conciencia Histórica',48.4,54.0,45.0],['LCI','Lengua, Comunicación e Inglés',82.5,84.5,81.2],['PFH','Pensamiento Filosófico y Humanidades',85.0,84.3,85.3],['CS','Ciencias Sociales',90.8,90.4,91.0],['CD','Cultura Digital',93.8,94.4,93.5],['CNET','Ciencias Naturales, Experimentales y Tecnología',94.6,94.4,94.8]];
 const BLQ_PPL = { PM:24.0, CH:47.0, LCI:65.2, PFH:76.3, CS:82.2, CD:80.5, CNET:83.3 };
@@ -301,8 +313,16 @@ const tablaG = g => { const ks = Object.keys(D[g]), t = g==='PILARES'?PI:PP;
   ${['Admitidos','Presentaron','Acreditaron','Con derecho a parcialidades','No acreditaron'].map((r,i)=>`<tr class="${i===0?'':''}"><td>${r}</td>${ks.map(k=>`<td>${f(D[g][k][i])}${i?`<small>${p(D[g][k][i], i===1?D[g][k][0]:D[g][k][1],0)}</small>`:''}</td>`).join('')}<td>${f(t[i])}${i?`<small>${p(t[i], i===1?t[0]:t[1],0)}</small>`:''}</td></tr>`).join('')}</tbody></table>`; };
 
 const L = [];
+const ANX = {"pob": [["PILARES", 16060, 10945, 2457, 7599, 885, 6410], ["PPL", 317, 287, 58, 173, 56, 156]], "gen": [["Mujer", 9804, 6918, 1211, 5151, 554, 3854], ["Hombre", 6551, 4297, 1301, 2607, 387, 2702], ["Persona no binaria", 22, 17, 3, 14, 0, 10]], "edad": [["18-19", 1398, 911, 230, 586, 95, 504], ["20-24", 2802, 1749, 479, 1109, 161, 1046], ["25-29", 2569, 1708, 407, 1173, 126, 993], ["30-34", 2907, 1984, 489, 1380, 115, 1238], ["35-39", 2346, 1679, 349, 1213, 116, 989], ["40-44", 1671, 1207, 223, 894, 89, 713], ["45-49", 1224, 893, 161, 642, 90, 503], ["50+", 1460, 1101, 177, 775, 149, 580]], "discapacidad": [["Sí", 338, 227, 31, 154, 42, 104], ["No", 16039, 11005, 2484, 7618, 899, 6462]], "lengua_indigena": [["Sí", 152, 111, 18, 68, 25, 50], ["No", 16225, 11121, 2497, 7704, 916, 6516]], "comunidad_indigena": [["Sí", 528, 362, 60, 256, 46, 177], ["No", 15849, 10870, 2455, 7516, 895, 6389]], "afrodescendiente": [["Sí", 285, 168, 21, 119, 27, 73], ["No", 16092, 11064, 2494, 7653, 914, 6493]], "esc": [["Nunca cursó bachillerato", 5591, 3752, 418, 2814, 519, 1686], ["1 a 2 semestres", 5127, 3462, 807, 2420, 234, 2080], ["3 a 4 semestres", 3565, 2502, 759, 1622, 120, 1695], ["5 semestres o más", 2094, 1516, 531, 916, 68, 1105]], "tp": [["Sí", 1447, 1447, 296, 1022, 129, 806], ["No identificado", 14930, 9785, 2219, 6750, 812, 5760]], "tot": [["Total", 16377, 11232, 2515, 7772, 941, 6566]]};
+const ETQ = { 'Mujer':'Mujeres', 'Hombre':'Hombres', 'Persona no binaria':'Personas no binarias' };
+const tq = (secs, c) => `<div class="tq-w"><table class="tq ${c ? 'c' : ''}"><thead><tr><th></th><th>Admitidos</th><th>Presentaron</th><th>Acreditaron<br>1ª etapa</th><th>Pasaron a<br>parcialidades</th><th>No<br>acreditaron</th><th>Hoy tienen<br>los 7 bloques</th></tr></thead><tbody>${secs.map(([t, rows]) => (t ? `<tr class="sec"><td colspan="7">${t}</td></tr>` : '') + rows.map(r => `<tr class="${t ? '' : 'tt'} ${r[2] < 30 ? 'chico' : ''}"><td>${ETQ[r[0]] || r[0]}</td><td>${f(r[1])}</td><td>${f(r[2])}<small>${p(r[2], r[1], 0)}</small></td><td>${f(r[3])}<small>${p(r[3], r[2], 0)}</small></td><td>${f(r[4])}<small>${p(r[4], r[2], 0)}</small></td><td>${f(r[5])}<small>${p(r[5], r[2], 0)}</small></td><td class="h7">${f(r[6])}<small>${p(r[6], r[2], 0)}</small></td></tr>`).join('')).join('')}</tbody></table></div>`;
+const NOTA_TQ = '<div class="nota">% de presentaron sobre admitidos; el resto, sobre quienes presentaron. “Hoy tienen los 7 bloques” suma primera etapa y parcialidades (preliminar). Atenuados: menos de 30 personas.</div>';
 L.push(lam('port','SABER-SECTEI 2026','Resultados de la primera etapa',
   'Admisión, asistencia y resultados por género, edad y bloque. Sedes PILARES y personas privadas de la libertad.'));
+
+L.push(lam('','De un vistazo',`De ${f(ANX.tot[0][2])} personas que presentaron, ${f(ANX.tot[0][6])} ya tienen sus siete bloques`,
+  '',
+  `<div style="width:100%">${tq([[null, ANX.tot], ['Población', ANX.pob], ['Género', ANX.gen]])}${NOTA_TQ}</div>`));
 
 L.push(lam('','Panorama',`7 de cada 10 personas que presentaron pasaron a parcialidades`,
   `Se admitieron <b>${f(ADM)} personas</b> y presentaron el examen <b>${f(SUS)}</b>. El examen tiene siete bloques: <b>${f(ACR)}</b> acreditaron los siete (${p(ACR,SUS)}); <b>${f(DER)}</b> acreditaron entre tres y seis, y tienen derecho a presentar los que les faltan en parcialidades (${p(DER,SUS)}); <b>${f(NO)}</b> acreditaron dos o menos (${p(NO,SUS)}).`,
@@ -355,14 +375,14 @@ L.push(lam('','Frecuencias · Personas privadas de la libertad',`${f(PP[0])} per
 L.push(lam('','De la primera etapa a parcialidades',`Con las parcialidades, ${f(ACUM)} personas ya tienen sus siete bloques`,
   `De las ${f(PARC.convocados)} personas con derecho a parcialidades, ${f(PARC.presentaron)} se presentaron el 28 de noviembre y <b>${f(PARC.acreditaron)}</b> acreditaron todos los bloques que tenían pendientes. Sumadas a quienes acreditaron en la primera etapa, <b>${p(ACUM,SUS)}</b> de las personas que presentaron en noviembre ya tienen los siete bloques. Las siguientes láminas siguen a las mismas personas de una etapa a otra.`,
   `<div style="width:100%"><div class="ruta">${[['Presentaron la primera etapa',f(SUS),'personas sustentantes'],['Acreditaron en la primera etapa',f(ACR),p(ACR,SUS)+' de quienes presentaron'],['Acreditaron en parcialidades',f(PARC.acreditaron),'de '+f(PARC.presentaron)+' que se presentaron el 28 de noviembre'],['Ya tienen los siete bloques',f(ACUM),p(ACUM,SUS)+' de quienes presentaron la primera etapa']].map(x=>`<div class="paso"><div class="e">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('')}</div>
-   <div class="nota">Las cifras de parcialidades son preliminares: 100 casos con más de un intento están en revisión y su resultado puede cambiar.</div></div>`));
+   <div class="nota">Las cifras de parcialidades son preliminares: ya se aplicó la lista de incidencias, pero 62 casos siguen por validar con listas físicas y falta el dictamen del experto académico.</div></div>`));
 
 const sk=(e)=>{const n=e[1];return `<div class="b3"><div class="l"><b>${e[0]}</b><small>${f(n)} con derecho</small></div><div class="sk">${[[e[2],'t1','Terminó'],[e[3],'t2','Sigue con pendientes'],[e[4],'t3','No se presentó']].map(x=>`<i class="${x[1]}" style="width:${x[0]/n*100}%" data-tip="${e[0]} · ${x[2]}: ${f(x[0])} (${p(x[0],n)})">${x[0]/n>.12?p(x[0],n,0):''}</i>`).join('')}</div><div class="n">${p(e[2],n,0)}</div></div>`};
 const leySk=`<div class="ley"><span><i style="background:var(--verde-ok)"></i>Terminó</span><span><i style="background:#C9C2A3"></i>Sigue con pendientes</span><span><i style="background:var(--rojo)"></i>No se presentó</span></div>`;
 
 L.push(lam('lado','Parcialidades · bloques',`En parcialidades Matemáticas avanzó mucho; Historia, poco`,
-  `De quienes volvieron a presentar Pensamiento Matemático, lo acreditó el <b>72%</b>; Conciencia Histórica, el <b>56%</b>. Hoy hay más personas que deben Historia (1,780) que Matemáticas (1,724). Ciencias Sociales y Lengua los debían pocas personas, pero les costó: rondan 60%.`,
-  `<div class="bs">${PBLQ.map((b,i)=>`<div class="b1 ${i<2?'dest':''}" style="--c:${b[3]<60?'var(--rojo)':'var(--verde-ok)'}"><div class="l"><b>${b[1]}</b><small>${f(b[2])} presentaron · deben ${f(b[5])}</small></div><div class="p"><i style="width:${b[3]}%" data-tip="${b[1]}: lo acreditó el ${b[3]}% de quienes lo presentaron en parcialidades. En la primera etapa, ${b[4]}%"></i><span class="ref1" style="left:${b[4]}%"></span></div><div class="n">${b[3].toFixed(0)}%</div></div>`).join('')}<div class="nota">Sedes PILARES. Barra: % de quienes lo presentaron en parcialidades que lo acreditó. Línea negra: % en la primera etapa (ahí lo presentaron todas las personas, en parcialidades solo quienes lo debían).</div></div>`));
+  `De quienes volvieron a presentar Pensamiento Matemático, lo acreditó el <b>72%</b>; Conciencia Histórica, el <b>56%</b>. Contando a quienes no se presentaron, siguen debiendo Matemáticas 2,758 personas e Historia 2,600. Ciencias Sociales y Lengua los debían pocas personas, pero les costó: rondan 60%.`,
+  `<div class="bs">${PBLQ.map((b,i)=>`<div class="b1 ${i<2?'dest':''}" style="--c:${b[3]<60?'var(--rojo)':'var(--verde-ok)'}"><div class="l"><b>${b[1]}</b><small>${f(b[2])} presentaron · lo siguen debiendo ${f(b[5])}</small></div><div class="p"><i style="width:${b[3]}%" data-tip="${b[1]}: lo acreditó el ${b[3]}% de quienes lo presentaron en parcialidades. En la primera etapa, ${b[4]}%"></i><span class="ref1" style="left:${b[4]}%"></span></div><div class="n">${b[3].toFixed(0)}%</div></div>`).join('')}<div class="nota">Sedes PILARES. Barra: % de quienes lo presentaron en parcialidades que lo acreditó. Línea negra: % en la primera etapa (ahí lo presentaron todas las personas, en parcialidades solo quienes lo debían).</div></div>`));
 
 L.push(lam('lado','Parcialidades · género',`La distancia entre hombres y mujeres se redujo a la mitad`,
   `Al terminar la primera etapa tenía los siete bloques el 30.9% de los hombres y el 17.5% de las mujeres que presentaron: 13.4 puntos de diferencia. Con parcialidades son <b>63.4%</b> y <b>55.7%</b>: 7.7 puntos. En parcialidades las mujeres acreditaron Matemáticas casi igual que los hombres (70% contra 76%).`,
@@ -377,15 +397,19 @@ L.push(lam('','Parcialidades · edad y estudios previos',`Para terminar, la edad
   `<div style="width:100%;margin-top:-.6em">${leySk}<div class="duo"><div><h4>Por edad</h4><div class="bs">${CED.map(e=>sk([e[0]+' años',...e.slice(1)])).join('')}<div class="nota">Sedes PILARES. A la derecha, % que terminó sus siete bloques.</div></div></div><div><h4>Por estudios de bachillerato</h4><div class="bs">${CES.map(sk).join('')}</div></div></div></div>`));
 
 L.push(lam('','Cómo quedan las cosas',`Después de parcialidades, 6 de cada 10 personas que presentaron ya tienen sus siete bloques`,
-  `Siguen con bloques pendientes <b>${f(CIERRE.pendientes)}</b> personas; los que más se deben son Conciencia Histórica (1,780) y Pensamiento Matemático (1,724). Otras <b>${f(CIERRE.noPresentaron)}</b> tenían derecho a parcialidades y no se presentaron. En los centros penitenciarios terminó el 57% de quienes tenían derecho y solo 3 personas faltaron.`,
+  `Siguen con bloques pendientes <b>${f(CIERRE.pendientes)}</b> personas; los bloques que más se deben son Pensamiento Matemático (2,804 personas) y Conciencia Histórica (2,651), contando a quienes no se presentaron. Otras <b>${f(CIERRE.noPresentaron)}</b> tenían derecho a parcialidades y no se presentaron. En los centros penitenciarios terminó el 57% de quienes tenían derecho y solo 3 personas faltaron.`,
   `<div class="kpis k4">${[['Tienen los siete bloques',CIERRE.completaron,'var(--verde-ok)'],['Siguen con pendientes',CIERRE.pendientes,'#C9C2A3'],['No se presentaron a parcialidades',CIERRE.noPresentaron,'var(--rojo)'],['No acreditaron la primera etapa',CIERRE.noAcreditaron,'var(--rojo-d)']].map(k=>`<div class="k" style="--c:${k[2]}"><div class="e">${k[0]}</div><div class="v">${f(k[1])}</div><div class="s">${p(k[1],SUS)} de quienes presentaron la primera etapa</div><div class="bar"><i style="width:${k[1]/SUS*100}%"></i></div></div>`).join('')}</div>`));
 
 L.push(lam('','Puntos de atención','Lo que conviene atender',
   '',
   `<div class="hall">${[['var(--rojo)',f(NOPRES+CIERRE.noPresentaron),`personas <b>no se presentaron</b>: ${f(NOPRES)} a la primera etapa y ${f(CIERRE.noPresentaron)} a parcialidades, sobre todo jóvenes. Valdría la pena saber por qué.`],
-   ['var(--arena)','1,780',`personas siguen debiendo <b>Conciencia Histórica</b>, el bloque que menos avanzó en parcialidades (56%). Hoy es donde más ayudaría un apoyo específico.`],
+   ['var(--arena)','2,651',`personas siguen debiendo <b>Conciencia Histórica</b>, el bloque que menos avanzó en parcialidades (56%). Con Matemáticas (2,804) son los dos donde más ayudaría un apoyo específico.`],
    ['var(--rojo-d)',p(PP[4],PP[1]),`de las personas privadas de la libertad <b>no acreditaron</b>, más del doble que en PILARES. Un acompañamiento específico podría hacer la diferencia.`],
    ['var(--verde-d)','583',`personas debían <b>cuatro bloques</b> y solo 32 terminaron. Con tantos pendientes, una sola aplicación no alcanza; convendría un acompañamiento por etapas.`]].map((h,i)=>`<div class="h" style="--c:${h[0]}"><div class="num">0${i+1}</div><div class="v">${h[1]}</div><div class="t">${h[2]}</div></div>`).join('')}</div>`));
+
+L.push(lam('','Anexo · edad','Resultados por grupo de edad','',`<div style="width:100%">${tq([[null, ANX.tot], ['Grupo de edad', ANX.edad]])}${NOTA_TQ}</div>`));
+L.push(lam('','Anexo · discapacidad e identidad','Resultados por discapacidad e identidad','',`<div style="width:100%">${tq([[null, ANX.tot], ['Discapacidad', ANX.discapacidad], ['Habla lengua indígena', ANX.lengua_indigena], ['Se reconoce de comunidad indígena', ANX.comunidad_indigena], ['Se reconoce afrodescendiente', ANX.afrodescendiente]], 1)}<div class="nota">Mismas definiciones que en la lámina 2. Atenuados: menos de 30 personas.</div></div>`));
+L.push(lam('','Anexo · estudios y Territorios de Paz','Resultados por estudios previos y por Territorio de Paz','',`<div style="width:100%">${tq([[null, ANX.tot], ['Estudios de bachillerato', ANX.esc], ['Vive en un Territorio de Paz', ANX.tp]])}${NOTA_TQ}<div class="nota">Territorios de Paz: solo se clasificó a quienes presentaron y la clasificación no es exhaustiva.</div></div>`));
 
 L.push(lam('','Notas','Cómo leer estas cifras','',
   `<div class="dos" style="grid-template-columns:1fr 1fr"><div class="caja"><h5>Fuentes</h5><p>Primera etapa: base consolidada de SABER-SECTEI 2026 (personas validadas). Las láminas de parcialidades cruzan esa base con los resultados del 28 de noviembre por folio, así que siguen a las mismas personas; un bloque se acredita con 60% de aciertos. Parcialidades: plataforma de seguimiento de la aplicación del 28 de noviembre de 2026, con cifras preliminares.</p></div>

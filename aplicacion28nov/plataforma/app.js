@@ -41,6 +41,9 @@ const S = {
   intentos: new Map(),   // clave -> intento
   resumen: new Map(),    // f|b -> calificación Moodle
   incid: new Map(),      // f|b -> incidencia
+  e1: null,              // folio -> resultado de la primera etapa (base consolidada sin datos personales)
+  pob: 'todos',          // filtro global de población: todos | PILARES | PPL
+  cq: 'acum', cqTP: false, // consulta rápida: etapa y detalle de Territorios de Paz
   pistaCorte: new Set(), // "corte|bloque" marcados por nombre de archivo
   R: null,               // resultados calculados
   actualizado: null, error: null,
@@ -125,6 +128,7 @@ function encabezado(filas) {
 function clasificar(h) {
   if (h.some(x => x.startsWith('cuestionario:'))) return 'resumen';
   if (h.some(x => x.startsWith('calificacion/')) && h.some(x => /^p\.\s*\d+/.test(x))) return 'bloque';
+  if (h.includes('resultado_etapa1')) return 'etapa1';
   if ((h.includes('folio') || h.includes('numero de id')) && h.some(x => x.startsWith('presenta'))) return 'socio';
   if (h.includes('regla') || (h.includes('folio') && h.includes('estatus'))) return 'incidencias';
   if (h.includes('codigo') && h.includes('nombre')) return 'sedes';
@@ -157,6 +161,17 @@ function procesarArchivo(nombre, libro) {
     return { tipo, info: `${fmt(mapa.size)} aspirantes` };
   }
 
+  if (tipo === 'etapa1') {
+    const k = ['folio','poblacion','genero','rango_edad','discapacidad','lengua_indigena','comunidad_indigena','afrodescendiente','estudios_previos','resultado_etapa1','bloques_acreditados_etapa1','territorio_paz'].map(x => col(x));
+    const m = new Map(); const g = (r, i) => i >= 0 ? (String(r[i] ?? '').trim() || 'Sin dato') : 'Sin dato';
+    for (const r of datos) {
+      const f = String(r[k[0]] || '').trim().toUpperCase(); if (!f) continue;
+      m.set(f, { f, pob: g(r, k[1]) === 'PPL' ? 'PPL' : 'PILARES', genero: g(r, k[2]), edad: g(r, k[3]), disc: g(r, k[4]), lengua: g(r, k[5]), com: g(r, k[6]), afro: g(r, k[7]), esc: g(r, k[8]), res: g(r, k[9]), nb: parseInt(r[k[10]]), tp: k[11] >= 0 ? String(r[k[11]] || '').trim() : '' });
+    }
+    S.e1 = m;
+    return { tipo: 'primera etapa', info: `${fmt(m.size)} personas` };
+  }
+
   if (tipo === 'sedes') {
     const ic = col('codigo'), in_ = col('nombre'); let n = 0;
     datos.forEach(r => { const c = String(r[ic] || '').trim(); if (c) { S.sedes[c] = String(r[in_] || '').trim(); n++; } });
@@ -172,7 +187,7 @@ function procesarArchivo(nombre, libro) {
       let regla = norm(r[ix.r]).toUpperCase().replace(/ /g, '_');
       const est = norm(r[ix.e]);
       if (!REGLAS[regla]) regla = est.startsWith('no') ? 'PRIMER_INTENTO' : 'MAXIMO_REACTIVO';
-      S.incid.set(f + '|' + b, { regla, estatus: est.startsWith('no') ? 'No justificada' : 'Justificada', intento: parseInt(r[ix.n]) || null, obs: String(r[ix.o] || '').trim(), fuente: nombre });
+      S.incid.set(f + '|' + b, { regla, porValidar: est.includes('validar'), estatus: est.startsWith('no') ? 'No justificada' : est.includes('validar') ? 'Por validar' : 'Validada', intento: parseInt(r[ix.n]) || null, obs: String(r[ix.o] || '').trim(), fuente: nombre });
       n++;
     });
     return { tipo, info: `${n} casos` };
@@ -243,11 +258,11 @@ async function cargar(manual) {
     const cambio = lista.some(x => S.archivos.get(x.name)?.sha !== x.sha) || lista.length !== S.archivos.size;
     if (cambio) {
       // se reprocesa todo para que borrar o reemplazar un archivo en GitHub se refleje igual
-      S.intentos.clear(); S.resumen.clear(); S.incid.clear(); S.pistaCorte.clear(); S.sedes = {};
+      S.intentos.clear(); S.resumen.clear(); S.incid.clear(); S.pistaCorte.clear(); S.sedes = {}; S.e1 = null;
       const nuevos = new Map();
       const bufs = await Promise.all(lista.map(x => fetch(x.url, { cache: 'no-store' }).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).catch(e => ({ err: e }))));
       // se lee todo y se procesa en orden: base de aspirantes y sedes primero (los bloques se identifican contra ellas)
-      const prio = { socio: 0, sedes: 1, bloque: 2, resumen: 3, incidencias: 4 };
+      const prio = { socio: 0, sedes: 1, etapa1: 1, bloque: 2, resumen: 3, incidencias: 4 };
       const libros = lista.map((x, i) => {
         if (bufs[i].err) return { x, error: 'No se pudo descargar (' + bufs[i].err + ')' };
         try { const lb = leerLibro(bufs[i], x.name); return { x, lb, t: tipoDe(lb) }; } catch (e) { return { x, error: 'Error al leer: ' + e.message }; }
@@ -277,6 +292,8 @@ async function cargar(manual) {
 /* =====================================================================
    2. CÁLCULO
    ===================================================================== */
+function pobDe(p) { const e = S.e1 && S.e1.get(p.f); return e ? e.pob : /\b(cp|sm)\b/.test(norm(p.turno)) ? 'PPL' : 'PILARES'; }
+const pobOK = p => S.pob === 'todos' || pobDe(p) === S.pob;
 function calificar(ints, inc) {
   ints.sort((a, b) => (a.t0 ?? 0) - (b.t0 ?? 0));
   const n = Math.max(...ints.map(x => x.it.length));
@@ -290,7 +307,7 @@ function calificar(ints, inc) {
   else if (regla === 'INTENTO_N') tomar(ints[Math.min(ints.length, Math.max(1, inc.intento || 1)) - 1]);
   else if (regla === 'MEJOR_INTENTO') tomar(ints.reduce((m, x) => x.it.reduce((s, v) => s + (v === 1), 0) > m.it.reduce((s, v) => s + (v === 1), 0) ? x : m));
   let ac = 0, vacio = true; for (const v of it) { if (v === 1) ac++; if (v !== -1) vacio = false; }
-  return { regla, n, ac, cal: ac * 10 / n, acr: ac >= minAc(n), vacio, it, ints: ints.length, revision: ints.length > 1 && !inc, inc,
+  return { regla, n, ac, cal: ac * 10 / n, acr: ac >= minAc(n), vacio, it, ints: ints.length, revision: ints.length > 1 && (!inc || !!inc.porValidar), inc,
            moodle: Math.max(...ints.map(x => isNaN(x.g) ? -1 : x.g)) };
 }
 
@@ -314,9 +331,10 @@ function calcular() {
   S.pistaCorte.forEach(k => { const [c, b] = k.split('|'); R.cerr.add(+c); R.enProc.add(k); (CORTES.find(x => x.id === +c)?.turnos || []).forEach(t => R.recT.add(t + '|' + b)); });
   R.enProc.forEach(k => { if (R.cerr.has(+k.split('|')[0])) R.recibido.add(k); });
   // esperados por corte y bloque
-  for (const p of S.socio.values()) for (const b of p.asig) { const k = p.corte + '|' + b; R.espCB[k] = (R.espCB[k] || 0) + 1; }
+  for (const p of S.socio.values()) if (pobOK(p)) for (const b of p.asig) { const k = p.corte + '|' + b; R.espCB[k] = (R.espCB[k] || 0) + 1; }
   // resultados por evaluación asignada
   for (const p of S.socio.values()) {
+    if (!pobOK(p)) continue;
     for (const b of BLOQUES.map(x => x.k)) {
       const k = p.f + '|' + b, ints = G.get(k), asig = p.asig.has(b);
       if (!asig) {
@@ -366,7 +384,8 @@ function personas() {
     if (rs.some(r => r.est === 'presento')) alguno++;
     if (rs.every(r => r.est !== 'pend')) { resueltas++; if (rs.every(r => r.est === 'presento' && r.acr)) todos++; }
   }
-  return { total: S.socio.size, alguno, todos, resueltas };
+  let total = 0; for (const p of S.socio.values()) if (pobOK(p)) total++;
+  return { total, alguno, todos, resueltas };
 }
 
 function reactivos(b) {
@@ -437,7 +456,7 @@ function pintarInformes() {
 }
 function escalarMinis() { requestAnimationFrame(() => document.querySelectorAll('.mini-lam').forEach(el => { const l = el.querySelector('.lam'); if (l) l.style.transform = `scale(${el.clientWidth / 1600})`; })); }
 function pintar() {
-  pintarCortes(); pintarInformes(); pintarVivo(); pintarBloques(); pintarSedes(); pintarPerfil(); pintarReactivos(); pintarAlertas();
+  pintarCortes(); pintarInformes(); pintarVivo(); pintarConsulta(); pintarBloques(); pintarSedes(); pintarPerfil(); pintarReactivos(); pintarAlertas();
   const nal = S.R ? S.R.alertas.filter(a => a.tipo !== 'vacio' && a.tipo !== 'incid').length : 0;
   contar($('#v-vivo'));
   const bd = $('#badge-al'); bd.textContent = nal > 999 ? '999+' : nal; bd.classList.toggle('ver', nal > 0);
@@ -471,14 +490,16 @@ function pintarVivo() {
   if (!S.socio) { v.innerHTML = sinBase(); return; }
   const R = S.R, T = R.T, P = personas();
   const rev = R.alertas.filter(a => a.tipo === 'revision').length;
+  const acu = acumulado();
   let h = `<div class="heroe">
     <div class="h-main" data-tip="<div class='tt'>Cómo se calcula</div>Evaluaciones presentadas entre evaluaciones de cortes ya recibidos. Si la persona inició el intento cuenta como presentada aunque no haya contestado. Los cortes pendientes no cuentan."><div class="ceja">Asistencia</div><div class="h-num"><span data-n="${T.asis ?? ''}" data-d="1">${T.asis == null ? '—' : f1(T.asis)}</span><small>${T.asis == null ? '' : '%'}</small></div><div class="h-sub">${T.venc ? `${fmt(T.presC)} de ${fmt(T.venc)} evaluaciones esperadas en los cortes recibidos` : 'Se calcula al recibir el primer corte'}</div><div class="h-bar" style="--c:#9CC1B2"><i style="width:${T.asis || 0}%"></i></div></div>
     <div class="h-main" data-tip="<div class='tt'>Cómo se calcula</div>Evaluaciones con al menos 60% de aciertos entre las presentadas. Se compara por número de aciertos para evitar errores de redondeo."><div class="ceja">Acreditación</div><div class="h-num"><span data-n="${T.acrP ?? ''}" data-d="1">${T.acrP == null ? '—' : f1(T.acrP)}</span><small>${T.acrP == null ? '' : '%'}</small></div><div class="h-sub">${T.pres ? `${fmt(T.acr)} evaluaciones con calificación de 6.0 o más` : 'Sin resultados aún'}</div><div class="h-bar" style="--c:${T.acrP >= 60 ? '#9CC1B2' : T.acrP >= 40 ? C.arena : C.rojo}"><i style="width:${T.acrP || 0}%"></i></div></div>
+    <div class="h-main h-todos" data-tip="<div class='tt'>Cómo se calcula</div>Personas que acreditaron todos los bloques que presentaron, entre las que presentaron al menos uno. Quien tenía pendientes y faltó a alguno no cuenta.${acu ? '<br>El acumulado suma a quienes acreditaron los siete bloques en la primera etapa.' : ''}"><div class="ceja">Acreditaron todos sus bloques</div><div class="h-num"><span data-n="${P.todos}">${fmt(P.todos)}</span></div><div class="h-sub">${P.alguno ? `${fp(pc(P.todos, P.alguno))} de las ${fmt(P.alguno)} personas que presentaron` : 'Sin resultados aún'}${acu ? `<br><b>${fmt(acu.n)}</b> ya tienen los siete bloques con la primera etapa (${fp(acu.p)})` : ''}</div><div class="h-bar" style="--c:#9CC1B2"><i style="width:${pc(P.todos, P.alguno) || 0}%"></i></div></div>
     <div class="h-lado">
       <div class="h-dato"><div class="ceja">Convocados</div><span class="cifra" data-n="${P.total}">${fmt(P.total)}</span><span>${fmt(P.alguno)} ya presentaron</span></div>
       <div class="h-dato"><div class="ceja">Evaluaciones</div><span class="cifra" data-n="${T.pres}">${fmt(T.pres)}</span><span>de ${fmt(T.asig)} programadas</span></div>
       <div class="h-dato"><div class="ceja">Promedio</div><span class="cifra">${T.prom == null ? '—' : f1(T.prom)}</span><span>calificación de 0 a 10</span></div>
-      <div class="h-dato"><div class="ceja">En revisión</div><span class="cifra" data-n="${rev}">${fmt(rev)}</span><span>con varios intentos</span></div>
+      <div class="h-dato"><div class="ceja">En revisión</div><span class="cifra" data-n="${rev}">${fmt(rev)}</span><span>${rev ? 'incidencias por validar' : 'sin casos pendientes'}</span></div>
     </div></div>`;
   h += `<div class="rejilla-2 sec">
     <div class="panel"><div class="sec-cab"><div><div class="sec-t">Curva de avance ${metodo("<div class='tt'>Lectura</div>Línea arena: evaluaciones que se esperan acumuladas al cierre de cada corte. Verde: las que se presentaron. Verde oscuro: las que acreditaron. La distancia entre arena y verde es la inasistencia acumulada.")}</div><div class="sec-d">Evaluaciones acumuladas a lo largo de la jornada</div></div></div>${curvaAvance()}</div>
@@ -522,6 +543,84 @@ function histograma(rs, n) {
   const mx = Math.max(...cnt), W = 100, H = 40, bw = W / (n + 1), um = minAc(n);
   return `<svg viewBox="0 0 ${W} ${H + 6}" preserveAspectRatio="none">${cnt.map((c, i) => `<rect x="${i * bw + bw * .1}" y="${H - c / mx * H}" width="${bw * .8}" height="${Math.max(c ? .6 : 0, c / mx * H)}" rx=".4" stroke="none" fill="${i >= um ? C.verde : C.rojo}" opacity="${i >= um ? .9 : .65}"><title></title></rect>`).join('')}
    <line x1="${um * bw}" x2="${um * bw}" y1="0" y2="${H}" stroke="#2E2B24" stroke-width=".35" stroke-dasharray="1 .8" vector-effect="non-scaling-stroke" style="stroke-width:1.2px"/></svg>`;
+}
+
+/* ---------- consulta rápida: las preguntas básicas en una sola tabla ---------- */
+const TP_NOM = {"TP-01": "Barrio Norte", "TP-02": "Jalalpa", "TP-03": "Lomas de la Era", "TP-04": "Lomas de Becerra", "TP-05": "Olivar del Conde", "TP-06": "Tlacuitlapa", "TP-07": "San Pedro Xalpa", "TP-08": "Pedregal de Santo Domingo", "TP-09": "Barrio de San Francisco Culhuacán", "TP-10": "CTM Culhuacán", "TP-11": "Colonia Guerrero", "TP-12": "Tepito", "TP-13": "Obrera I, II, III y IV", "TP-14": "San Mateo Tlaltenango", "TP-15": "Chalma de Guadalupe", "TP-16": "Nueva Tenochtitlán", "TP-17": "San Felipe de Jesús", "TP-18": "San Juan de Aragón y Ex Ejido", "TP-19": "UH Torres de Quiroga", "TP-20": "Campamento 2 de Octubre", "TP-21": "Infonavit Iztacalco", "TP-22": "Desarrollo Urbano Quetzalcóatl", "TP-23": "Fracc. Álvaro Obregón", "TP-24": "La Joyita y U.H. Peñón Viejo", "TP-25": "Paraíso y Ampl. Paraíso", "TP-26": "Predio Degollado", "TP-27": "Renovación", "TP-28": "Ejército de Oriente I y II", "TP-29": "U.H. José María Morelos y Pavón y La Joya", "TP-30": "El Tanque", "TP-31": "Tierra Unida", "TP-32": "Tacuba", "TP-33": "Pensil Norte, Sur, Reforma y Cuahutémoc", "TP-34": "San Antonio Tecómitl", "TP-35": "San Andrés Mixquic", "TP-36": "Selene", "TP-37": "San Miguel Topilejo", "TP-38": "Morelos I y II", "TP-39": "Pueblo de San Gregorio Atlapulco", "NI": "No identificado"};
+const CQ_ETAPAS = {
+  e1: { t: 'Primera etapa', cols: ['Admitidos', 'Presentaron', 'Acreditaron', 'A parcialidades', 'No acreditaron'], pcts: [['Asistencia', 1, 0], ['Acreditó', 2, 1]],
+        d: 'Acreditaron: los siete bloques. A parcialidades: acreditaron de tres a seis. No acreditaron: dos o menos. Asistencia sobre admitidos; acreditación sobre quienes presentaron (4 resultados cancelados cuentan como presentados).' },
+  parc: { t: 'Parcialidades 28 nov', cols: ['Con derecho', 'Presentaron', 'Acreditaron todo', 'Quedaron con pendientes', 'No se presentaron'], pcts: [['Asistencia', 1, 0], ['Acreditó todo', 2, 1]],
+        d: 'Personas con derecho a parcialidades. Acreditaron todo: todos los bloques que presentaron el 28. Quedaron con pendientes: presentaron y no acreditaron al menos uno. Cifras preliminares.' },
+  acum: { t: 'Acumulado', cols: ['Presentaron 1ª etapa', 'Tienen los 7 bloques', 'Siguen con pendientes', 'Faltaron a parcialidades', 'No acreditaron 1ª etapa'], pcts: [['Tienen los 7', 1, 0]],
+        d: 'Todas las personas que presentaron la primera etapa y cómo están después de parcialidades. Tienen los 7 bloques: los acreditaron en la primera etapa o completaron en parcialidades. Cifras preliminares.' },
+};
+function estadoParc() {
+  const m = new Map();
+  for (const [f, rs] of agruparPor(S.R.recs, r => r.p.f)) { const pres = rs.some(r => r.est === 'presento'); m.set(f, { pres, todos: pres && rs.every(r => r.est === 'presento' && r.acr) }); }
+  return m;
+}
+function personaCQ(p) { const v = p.v || {}; return { f: p.f, pob: pobDe(p), genero: v.genero || 'Sin dato', edad: v.rango_edad || 'Sin dato', disc: v.discapacidad || 'Sin dato', lengua: v.lengua_indigena || 'Sin dato', com: v.comunidad_indigena || 'Sin dato', afro: 'Sin dato', esc: 'Sin dato', res: 'Parcialidades', tp: '' }; }
+function acumulado() {
+  if (!S.e1 || !S.R) return null; const ep = estadoParc(); let n = 0, b = 0;
+  for (const e of S.e1.values()) { if (S.pob !== 'todos' && e.pob !== S.pob) continue; if (e.res === 'No se presentó') continue; b++; if (e.res === 'Acreditado' || (e.res === 'Parcialidades' && ep.get(e.f)?.todos)) n++; }
+  return b ? { n, b, p: pc(n, b) } : null;
+}
+function cqFila(e, ep, et) {
+  if (et === 'e1') { const pr = e.res !== 'No se presentó'; return [1, pr ? 1 : 0, e.res === 'Acreditado' ? 1 : 0, e.res === 'Parcialidades' ? 1 : 0, e.res === 'No acreditado' ? 1 : 0]; }
+  const s = ep.get(e.f) || { pres: false, todos: false };
+  if (et === 'parc') return [1, s.pres ? 1 : 0, s.todos ? 1 : 0, s.pres && !s.todos ? 1 : 0, s.pres ? 0 : 1];
+  const par = e.res === 'Parcialidades';
+  return [1, e.res === 'Acreditado' || (par && s.todos) ? 1 : 0, par && s.pres && !s.todos ? 1 : 0, par && !s.pres ? 1 : 0, e.res === 'No acreditado' ? 1 : 0];
+}
+const ORD_EDAD = ['18-19','20-24','25-29','30-34','35-39','40-44','45-49','50+'], ORD_ESC = ['Nunca cursó bachillerato','1 a 2 semestres','3 a 4 semestres','5 semestres o más'];
+function cqDatos() {
+  const et = S.e1 ? S.cq : 'parc', ep = estadoParc();
+  let base = S.e1 ? [...S.e1.values()] : [...S.socio.values()].map(personaCQ);
+  if (S.pob !== 'todos') base = base.filter(e => e.pob === S.pob);
+  if (et === 'parc') base = base.filter(e => e.res === 'Parcialidades');
+  if (et === 'acum') base = base.filter(e => e.res !== 'No se presentó');
+  const suma = xs => xs.reduce((a, e) => { const v = cqFila(e, ep, et); return a.map((x, i) => x + v[i]); }, [0, 0, 0, 0, 0]);
+  const secc = [['Total', null], ['Población', e => e.pob, ['PILARES', 'PPL']], ['Género', e => e.genero, ['Mujer', 'Hombre', 'Persona no binaria']], ['Grupo de edad', e => e.edad, ORD_EDAD],
+    ['Discapacidad', e => e.disc, ['Sí', 'No']], ['Habla lengua indígena', e => e.lengua, ['Sí', 'No']], ['Se reconoce de comunidad indígena', e => e.com, ['Sí', 'No']]];
+  if (S.e1) secc.push(['Se reconoce afrodescendiente', e => e.afro, ['Sí', 'No']], ['Estudios de bachillerato', e => e.esc, ORD_ESC], ['Vive en un Territorio de Paz', e => e.tp ? 'Sí' : 'No identificado', ['Sí', 'No identificado']]);
+  const out = [];
+  for (const [t, fn, ord] of secc) {
+    if (!fn) { out.push({ tot: true, l: 'Total', v: suma(base) }); continue; }
+    const g = agruparPor(base, fn); const ks = [...g.keys()].sort((a, b) => { const ia = ord.indexOf(a), ib = ord.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+    out.push({ sec: t });
+    ks.forEach(k => out.push({ l: k === 'Mujer' ? 'Mujeres' : k === 'Hombre' ? 'Hombres' : k === 'Persona no binaria' ? 'Personas no binarias' : k, v: suma(g.get(k)), tp: t.startsWith('Vive') && k === 'Sí' }));
+    if (t.startsWith('Vive') && S.cqTP) {
+      const gt = agruparPor(base.filter(e => e.tp), e => e.tp);
+      [...gt.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([k, xs]) => out.push({ l: TP_NOM[k] || k, s: k, v: suma(xs), sub: true }));
+    }
+  }
+  return { et, filas: out };
+}
+function pintarConsulta() {
+  const v = $('#v-consulta'); if (!v) return;
+  if (!S.socio && !S.e1) { v.innerHTML = sinBase(); return; }
+  const { et, filas } = cqDatos(), E = CQ_ETAPAS[et];
+  const celdaP = (x, i, j) => { const val = pc(x[i], x[j]); return `<td class="cq-p">${mb(val, et === 'acum' || i === 2 ? colorPct(val) : C.verde)}</td>`; };
+  const hdr = `<tr><th></th>${E.cols.map(c => `<th class="n">${c}</th>`).join('')}${E.pcts.map(p => `<th class="cq-p">${p[0]}</th>`).join('')}</tr>`;
+  const body = filas.map(r => r.sec ? `<tr class="cq-sec"><td colspan="${E.cols.length + E.pcts.length + 1}">${r.sec}</td></tr>` :
+    `<tr class="${r.tot ? 'cq-tot' : ''} ${r.sub ? 'cq-sub' : ''} ${r.v[0] < 30 && !r.tot ? 'tenue' : ''}" ${r.v[0] < 30 && !r.tot ? `data-tip="<div class='tt'>Grupo pequeño</div>Menos de 30 personas: uno o dos casos mueven el porcentaje varios puntos."` : ''}>
+      <td><b>${esc(r.l)}</b>${r.tp ? `<button class="cq-tp" id="cq-tp">${S.cqTP ? 'ocultar territorios' : 'ver por territorio'}</button>` : ''}</td>${r.v.map(x => `<td class="n">${fmt(x)}</td>`).join('')}${E.pcts.map(p => celdaP(r.v, p[1], p[2])).join('')}</tr>`).join('');
+  const pobT = S.pob === 'todos' ? 'PILARES y PPL' : S.pob;
+  v.innerHTML = `<div class="panel"><div class="sec-cab cq-cab"><div><div class="sec-t">Consulta rápida ${metodo(`<div class='tt'>${E.t}</div>${E.d}`)}</div><div class="sec-d">${pobT} · ${E.t.toLowerCase()} · los grupos de menos de 30 personas aparecen atenuados</div></div>
+    <div class="cq-acc">${S.e1 ? `<div class="seg" id="cq-et">${Object.entries(CQ_ETAPAS).map(([k, x]) => `<button data-e="${k}" class="${k === et ? 'on' : ''}">${x.t}</button>`).join('')}</div>` : ''}
+    <button class="ib" id="cq-xls" data-tip="Descargar la tabla en Excel"><svg><use href="#i-down"/></svg></button><button class="ib" id="cq-pdf" data-tip="Imprimir o guardar en PDF"><svg><use href="#i-pdf"/></svg></button></div></div>
+    <div class="tabla-w cq-w" style="max-height:none"><table class="tabla cq">${`<thead>${hdr}</thead>`}<tbody>${body}</tbody></table></div>
+    ${S.e1 ? '' : '<div class="nota-p">Para ver la primera etapa y el acumulado, sube a la carpeta la base de la primera etapa (etapa1.csv).</div>'}</div>`;
+  v.querySelectorAll('#cq-et button').forEach(b => b.onclick = () => { S.cq = b.dataset.e; pintarConsulta(); });
+  const tpb = $('#cq-tp'); if (tpb) tpb.onclick = () => { S.cqTP = !S.cqTP; pintarConsulta(); };
+  $('#cq-xls').onclick = () => {
+    const aoa = [[`Consulta rápida · ${E.t} · ${pobT}`], [], ['', ...E.cols, ...E.pcts.map(p => p[0] + ' (%)')]];
+    filas.forEach(r => aoa.push(r.sec ? [r.sec] : [(r.sub ? '   ' : '') + r.l, ...r.v, ...E.pcts.map(p => { const x = pc(r.v[p[1]], r.v[p[2]]); return x == null ? '' : Math.round(x * 10) / 10; })]));
+    aoa.push([], [E.d]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Consulta'); XLSX.writeFile(wb, `consulta_${et}_${S.pob}.xlsx`);
+  };
+  $('#cq-pdf').onclick = () => imprimirFicha('Consulta rápida · ' + E.t, pobT, `<table class="tabla cq" style="width:100%;font-size:9pt">${`<thead>${hdr}</thead>`}<tbody>${body}</tbody></table><p style="font-size:8pt;color:#6E6A5C">${E.d}</p>`);
 }
 
 function pintarBloques() {
@@ -977,6 +1076,7 @@ function eventos() {
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]'); if (!b) return; irA(b.dataset.v);
   });
+  document.querySelectorAll('.pobsel').forEach(el => el.addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === S.pob) return; S.pob = b.dataset.p; document.querySelectorAll('.pobsel button').forEach(x => x.classList.toggle('on', x.dataset.p === S.pob)); if (S.socio) calcular(); pintar(); }));
   $('#b-sync').onclick = () => cargar(true);
   $('#b-csv').onclick = descargarCSV; $('#b-per').onclick = descargarPersonas;
   $('#b-parte').onclick = () => S.socio ? compartir(textoParte()) : avisa('Aún no hay datos');
